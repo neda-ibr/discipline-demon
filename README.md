@@ -57,6 +57,11 @@ Run the tests with `scripts/test-all.sh`. The Xcode project is generated from `p
 [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen && xcodegen generate`).
 The generated project is committed, so you only need XcodeGen if you change `project.yml`.
 
+## Ideas and bugs
+
+Choose **Request a Feature…** from the menu bar icon or the Help menu, or
+[open an issue](https://github.com/neda-ibr/discipline-demon/issues/new/choose).
+
 ## License
 
 MIT. See [LICENSE](LICENSE).

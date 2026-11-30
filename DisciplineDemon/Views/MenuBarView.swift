@@ -1,16 +1,30 @@
 import DisciplineCore
 import DisciplineStore
+import Combine
 import SwiftUI
 
 struct MenuBarLabel: View {
     @Environment(PlannerStore.self) private var store
+    @Environment(\.openWindow) private var openWindow
+    /// Bumped once a minute so "next up" moves on. A TimelineView here makes SwiftUI redraw the
+    /// menu bar label in an endless loop at launch, so the app never shows its window.
+    @State private var minute = Date.now
+    private let ticker = Timer.publish(every: 60, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 60)) { _ in
+        let _ = minute
+        Group {
             if let next = store.nextUp() {
                 Text("\(next.start.formatted(date: .omitted, time: .shortened)) \(next.title)")
             } else {
                 Text("All done 😈")
+            }
+        }
+        .onReceive(ticker) { minute = $0 }
+        .onAppear {
+            AppModel.shared.openMainWindow = { [openWindow] in
+                NSApp.activate()
+                openWindow(id: "main")
             }
         }
     }
@@ -33,6 +47,8 @@ struct MenuBarView: View {
             openWindow(id: "main")
         }
         Button("Email My Day") { emailDay(store, day: store.today) }
+        Divider()
+        Button("Request a Feature…") { FeedbackLinks.requestFeature() }
         Divider()
         Button("Quit Discipline Demon") { NSApp.terminate(nil) }
             .keyboardShortcut("q")

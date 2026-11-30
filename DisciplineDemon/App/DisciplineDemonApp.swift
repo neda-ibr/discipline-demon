@@ -5,6 +5,12 @@ import SwiftUI
 final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Closing the window keeps the app in the menu bar.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    /// Clicking the Dock or Launchpad icon while the app runs with no window open brings the window back.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !flag { AppModel.shared.openMainWindow?() }
+        return true
+    }
 }
 
 @main
@@ -19,6 +25,15 @@ struct DisciplineDemonApp: App {
                 .environment(model.sync)
         }
         .modelContainer(model.container)
+        // Always open the window at launch, even if it was closed when the app last quit.
+        .defaultLaunchBehavior(.presented)
+        .restorationBehavior(.disabled)
+        .commands {
+            CommandGroup(replacing: .help) {
+                Button("Request a Feature…") { FeedbackLinks.requestFeature() }
+                Button("Discipline Demon on GitHub") { NSWorkspace.shared.open(FeedbackLinks.repo) }
+            }
+        }
 
         MenuBarExtra {
             MenuBarView()

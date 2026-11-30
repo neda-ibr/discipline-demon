@@ -12,6 +12,8 @@ final class AppModel {
     let store: PlannerStore
     let sync: CalendarSync
     private var observers: [NSObjectProtocol] = []
+    /// Set by the menu bar label, which SwiftUI creates at launch and keeps alive.
+    var openMainWindow: (() -> Void)?
 
     private init() {
         let isTesting = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
