@@ -7,6 +7,18 @@ struct EntryBlock: View {
     let entry: DayEntry
     let height: CGFloat
     @State private var resizeDelta: CGFloat = 0
+    @State private var hovering = false
+    @State private var isResizing = false
+
+    private static let lengths = [15, 30, 45, 60, 90, 120, 180, 240]
+
+    private var canResize: Bool { entry.isDone != nil }
+
+    /// The length the block would have if the resize drag ended now, snapped to 15 minutes.
+    private var resizedMinutes: Int {
+        let total = (height + 2 + resizeDelta) / Theme.hourHeight * 60
+        return max(Theme.snapMinutes, Int((total / Double(Theme.snapMinutes)).rounded()) * Theme.snapMinutes)
+    }
 
     private var tint: Theme.Tint {
         switch entry {
@@ -67,43 +79,87 @@ struct EntryBlock: View {
         .frame(maxWidth: .infinity, minHeight: h, maxHeight: h, alignment: compact ? .leading : .topLeading)
         .background(tint.fill.opacity(done ? 0.5 : 1), in: RoundedRectangle(cornerRadius: compact ? 5 : 8))
         .clipShape(RoundedRectangle(cornerRadius: compact ? 5 : 8))
-        .overlay(alignment: .bottom) { resizeHandle }
+        .overlay(alignment: .bottomTrailing) {
+            if isResizing {
+                Text(Self.lengthText(resizedMinutes))
+                    .font(Theme.rounded(10, .semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(tint.ink, in: Capsule())
+                    .padding(4)
+            }
+        }
+        .overlay(alignment: .bottom) { resizeHandle(h) }
+        .onHover { hovering = $0 }
         .modifier(DraggableIfMovable(entry: entry))
         .contextMenu { menu }
     }
 
-    @ViewBuilder private var resizeHandle: some View {
-        // Only on blocks tall enough that the handle doesn't take over moving them.
-        if entry.isDone != nil && height >= 22 {
-            Color.clear
-                .frame(height: 4)
-                .contentShape(Rectangle())
-                .onHover { inside in
-                    if inside { NSCursor.resizeUpDown.push() } else { NSCursor.pop() }
+    /// A grab bar along the bottom edge: drag it to change the length.
+    @ViewBuilder private func resizeHandle(_ h: CGFloat) -> some View {
+        if canResize {
+            ZStack {
+                Color.clear
+                if hovering || isResizing {
+                    Capsule().fill(tint.ink.opacity(0.55)).frame(width: 26, height: 4)
                 }
-                .highPriorityGesture(
-                    DragGesture()
-                        .onChanged { resizeDelta = $0.translation.height }
-                        .onEnded { _ in
-                            let total = (height + resizeDelta) / Theme.hourHeight * 60
-                            let snapped = Int((total / Double(Theme.snapMinutes)).rounded()) * Theme.snapMinutes
-                            resizeDelta = 0
-                            switch entry {
-                            case .task(let t): store.resize(t, minutes: snapped)
-                            case .routine(let o, _): store.resize(o, minutes: snapped)
-                            case .event: break
-                            }
-                        }
-                )
+            }
+            // Short blocks keep most of their area for moving them.
+            .frame(height: min(10, max(5, h / 3)))
+            .contentShape(Rectangle())
+            .onHover { inside in
+                if inside { NSCursor.resizeUpDown.push() } else { NSCursor.pop() }
+            }
+            .help("Drag to change the length")
+            .highPriorityGesture(
+                DragGesture(minimumDistance: 1)
+                    .onChanged {
+                        isResizing = true
+                        resizeDelta = $0.translation.height
+                    }
+                    .onEnded { _ in
+                        setLength(resizedMinutes)
+                        resizeDelta = 0
+                        isResizing = false
+                    }
+            )
+        }
+    }
+
+    private func setLength(_ minutes: Int) {
+        switch entry {
+        case .task(let t): store.resize(t, minutes: minutes)
+        case .routine(let o, _): store.resize(o, minutes: minutes)
+        case .event: break
+        }
+    }
+
+    static func lengthText(_ m: Int) -> String {
+        if m < 60 { return "\(m) min" }
+        return m % 60 == 0 ? "\(m / 60) h" : "\(m / 60) h \(m % 60) min"
+    }
+
+    @ViewBuilder private var lengthMenu: some View {
+        Menu("Length") {
+            ForEach(Self.lengths, id: \.self) { m in
+                Button {
+                    setLength(m)
+                } label: {
+                    if m == entry.durationMinutes { Label(Self.lengthText(m), systemImage: "checkmark") } else { Text(Self.lengthText(m)) }
+                }
+            }
         }
     }
 
     @ViewBuilder private var menu: some View {
         switch entry {
         case .task(let t):
+            lengthMenu
             Button("Move to Inbox") { store.unschedule(t) }
             Button("Delete", role: .destructive) { store.delete(t) }
         case .routine(let o, _):
+            lengthMenu
             Button("Skip today") { store.skip(o) }
             if o.routine?.kind != .fixedDaily {
                 Button("Back to tray") { store.returnToTray(o) }

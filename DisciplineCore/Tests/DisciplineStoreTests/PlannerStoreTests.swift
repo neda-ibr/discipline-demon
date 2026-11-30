@@ -41,6 +41,17 @@ private func addSampleRoutines(_ store: PlannerStore) {
         #expect(store.inboxTasks().map(\.title) == ["call mom"])
     }
 
+    @Test func addScheduledTaskPlacesItOnTheDay() throws {
+        let store = try makeStore(Clock(at(2, 9)))
+        #expect(store.addScheduledTask("  ", start: at(2, 14), minutes: 45) == nil)
+        let task = try #require(store.addScheduledTask(" Dentist ", start: at(2, 14), minutes: 45))
+        #expect(task.title == "Dentist")
+        #expect(task.durationMinutes == 45)
+        #expect(store.inboxTasks().isEmpty)
+        #expect(store.items(on: dec2).map(\.title) == ["Dentist"])
+        #expect(store.addScheduledTask("Quick", start: at(2, 15), minutes: 5)?.durationMinutes == 15)
+    }
+
     @Test func newStoreHasNoRoutines() throws {
         let store = try makeStore(Clock(at(2, 9)))
         store.removeUntouchedStarters()

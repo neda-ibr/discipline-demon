@@ -177,6 +177,19 @@ public final class PlannerStore {
         return task
     }
 
+    /// A task created straight onto the calendar, from a slot the user picked.
+    @discardableResult
+    public func addScheduledTask(_ text: String, start: Date, minutes: Int) -> TaskItem? {
+        let title = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else { return nil }
+        let task = TaskItem(title: title, createdAt: now())
+        task.scheduledStart = start
+        task.durationMinutes = max(15, minutes)
+        context.insert(task)
+        save()
+        return task
+    }
+
     public func schedule(_ task: TaskItem, at start: Date) {
         task.scheduledStart = start
         save()

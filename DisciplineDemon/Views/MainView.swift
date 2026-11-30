@@ -98,6 +98,10 @@ struct MainView: View {
             Button { move(day, by: 1) } label: { Image(systemName: "chevron.right") }
                 .buttonStyle(SoftIconButtonStyle())
                 .help("Next")
+            Button { emailDay(store, day: day) } label: { Label("Email my day", systemImage: "envelope") }
+                .buttonStyle(SoftButtonStyle())
+                .help("Open a new email with this day's schedule")
+                .padding(.leading, 6)
             HStack(spacing: 4) {
                 ForEach(CalendarMode.allCases) { m in
                     Button(m.rawValue) { mode = m }
@@ -106,7 +110,6 @@ struct MainView: View {
             }
             .padding(.leading, 6)
             Menu {
-                Button("Email My Day") { emailDay(store, day: day) }
                 Button("Refresh Calendars") { Task { await sync.refreshAll() } }
                     .disabled(sync.isRefreshing)
                 Divider()

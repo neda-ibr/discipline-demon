@@ -6,8 +6,9 @@ routines, see your Google calendars next to your plans, and tick things off as y
 ## What it does
 
 - **Inbox.** Type a task, press Return. Sort it out later.
-- **Drag to schedule.** Drag tasks onto a time in the Day or Week view. Drag the bottom edge of a
-  block to make it longer. Drag it back to the inbox to unschedule it.
+- **Drag to schedule.** Drag tasks onto a time in the Day or Week view, or drag them back to the inbox.
+- **Create on the calendar.** Click an empty slot (or drag across a range) and type a name.
+- **Change the length** by dragging a block's bottom edge, or right-click it and pick a length.
 - **Your own routines.** The app starts empty; you add the routines that fit your life, in three kinds:
   - *Every day, set time* (say, skincare at 07:15). These appear on your day by themselves.
   - *Every day, any time* (say, lunch). These wait in "To place today" until you drag them in.
