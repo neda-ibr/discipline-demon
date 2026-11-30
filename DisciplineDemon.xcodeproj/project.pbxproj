@@ -26,6 +26,7 @@
 		B538F86B01DC4B31AE49C97D /* EntryBlock.swift in Sources */ = {isa = PBXBuildFile; fileRef = E477A65BE67E8999C4F952B3 /* EntryBlock.swift */; };
 		BEF20D8B43C118E446065E49 /* DisciplineDemonApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E4293063D02652E23C35CFD /* DisciplineDemonApp.swift */; };
 		C6BF2D7E10F28D9FA4BE489E /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4531448270A48BAC59208281 /* MainView.swift */; };
+		D4F591CCDC4D2D0CB089518A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 730FCC2393CDBDC97AF6D468 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -38,6 +39,7 @@
 		57548301961B51D983DB1E2C /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		5C8B9FC4812256997AFF1F69 /* MenuBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarView.swift; sourceTree = "<group>"; };
 		6593322A703189781EAB03E9 /* TrayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrayView.swift; sourceTree = "<group>"; };
+		730FCC2393CDBDC97AF6D468 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		736451CEFB1DC432877AC2BE /* WeekView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeekView.swift; sourceTree = "<group>"; };
 		907692104498DD8EFF9E4F01 /* DisciplineCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = DisciplineCore; path = DisciplineCore; sourceTree = SOURCE_ROOT; };
 		914E7D6A337945C1B461829E /* DisciplineDemon.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DisciplineDemon.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -74,6 +76,7 @@
 		254DFDF56372211AF597EC58 /* DisciplineDemon */ = {
 			isa = PBXGroup;
 			children = (
+				730FCC2393CDBDC97AF6D468 /* Assets.xcassets */,
 				E1F9CC1651197EAD4E3D96C5 /* App */,
 				D68AC47E196D16AAAA54662A /* Services */,
 				2E3AF49E5D4851EA885B14E7 /* Views */,
@@ -144,6 +147,7 @@
 			buildConfigurationList = A930864051A1B3AE5B5D805A /* Build configuration list for PBXNativeTarget "DisciplineDemon" */;
 			buildPhases = (
 				4A9E4F8F4EA6322513521392 /* Sources */,
+				4B96B723EF463C85F042C9DF /* Resources */,
 				057668ABC53D455CD3B3931F /* Frameworks */,
 			);
 			buildRules = (
@@ -195,6 +199,17 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		4B96B723EF463C85F042C9DF /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D4F591CCDC4D2D0CB089518A /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		4A9E4F8F4EA6322513521392 /* Sources */ = {
