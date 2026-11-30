@@ -18,9 +18,11 @@ END:VCALENDAR
 final class FakeLoader: @unchecked Sendable {
     var responses: [(Int, String)]
     var requested: [URL] = []
+    var duringLoad: (@MainActor () -> Void)?
     init(_ responses: [(Int, String)]) { self.responses = responses }
     func load(_ url: URL) async throws -> (Data, URLResponse) {
         requested.append(url)
+        if let hook = duringLoad { await hook() }
         let (status, body) = responses.removeFirst()
         return (Data(body.utf8), HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)!)
     }
@@ -88,5 +90,27 @@ final class FakeLoader: @unchecked Sendable {
         let s = source("not a url")
         await sync.refresh(s)
         #expect(s.lastError == "That doesn't look like a web address.")
+    }
+    @Test func removingDuringRefreshDoesNotResurrect() async {
+        let loader = FakeLoader([(200, ics)])
+        let sync = CalendarSync(context: context, calendar: cal, load: loader.load)
+        let s = source()
+        loader.duringLoad = { sync.remove(s) }
+        await sync.refresh(s)
+        #expect(sync.sources().isEmpty)
+        #expect(sync.instances(on: DayKey(year: 2026, month: 12, day: 2)).isEmpty)
+    }
+
+    @Test func expandsOncePerWeekAndKeepsCacheWhenUnchanged() async {
+        let loader = FakeLoader([(200, ics), (200, ics)])
+        let sync = CalendarSync(context: context, calendar: cal, load: loader.load)
+        let s = source()
+        await sync.refresh(s)
+        _ = sync.instances(on: DayKey(year: 2026, month: 12, day: 2))
+        _ = sync.instances(on: DayKey(year: 2026, month: 12, day: 3))
+        #expect(sync.expansionCount == 1)
+        await sync.refresh(s)
+        _ = sync.instances(on: DayKey(year: 2026, month: 12, day: 2))
+        #expect(sync.expansionCount == 1)
     }
 }

@@ -18,10 +18,13 @@ public final class CalendarSync {
     @ObservationIgnored private let calendar: Calendar
     @ObservationIgnored private let load: Loader
     @ObservationIgnored private var parsed: [UUID: (raw: String, events: [ICSEvent])] = [:]
-    @ObservationIgnored private var dayCache: [String: [EventInstance]] = [:]
+    @ObservationIgnored private var weekCache: [String: [EventInstance]] = [:]
+    @ObservationIgnored private var inFlight: Set<UUID> = []
     @ObservationIgnored private var timer: Timer?
     public private(set) var revision = 0
     public private(set) var isRefreshing = false
+    /// How many times calendar files were expanded into events (for tests).
+    @ObservationIgnored public private(set) var expansionCount = 0
 
     public init(context: ModelContext, calendar: Calendar = PlannerCalendar.make(),
                 load: @escaping Loader = { try await URLSession.shared.data(from: $0) }) {
@@ -53,20 +56,34 @@ public final class CalendarSync {
 
     public func remove(_ s: CalendarSource) {
         parsed[s.id] = nil
+        inFlight.remove(s.id)
         context.delete(s)
         changed()
     }
 
-    public func refresh(_ s: CalendarSource) async {
-        guard let url = Self.normalizedURL(s.icsURL) else {
-            s.lastError = Self.badURLMessage
+    public func refresh(_ source: CalendarSource) async {
+        let id = source.id
+        guard !inFlight.contains(id) else { return }
+        guard let url = Self.normalizedURL(source.icsURL) else {
+            source.lastError = Self.badURLMessage
             changed()
             return
         }
+        inFlight.insert(id)
+        defer { inFlight.remove(id) }
         do {
             let (data, response) = try await load(url)
+            // The calendar may have been removed while downloading.
+            guard inFlight.contains(id), let s = self.source(id: id) else { return }
             if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
                 s.lastError = Self.unreachableMessage
+            } else if let text = String(data: data, encoding: .utf8), text == s.rawICS {
+                // Same file as before: keep the expanded events.
+                s.lastFetchedAt = Date()
+                let hadError = s.lastError != nil
+                s.lastError = nil
+                changed(clearCache: hadError)
+                return
             } else if let text = String(data: data, encoding: .utf8), let events = try? ICSParser.parse(text) {
                 s.rawICS = text
                 s.lastFetchedAt = Date()
@@ -76,9 +93,14 @@ public final class CalendarSync {
                 s.lastError = Self.notACalendarMessage
             }
         } catch {
+            guard let s = self.source(id: id) else { return }
             s.lastError = Self.unreachableMessage
         }
         changed()
+    }
+
+    private func source(id: UUID) -> CalendarSource? {
+        try? context.fetch(FetchDescriptor<CalendarSource>(predicate: #Predicate { $0.id == id })).first
     }
 
     public func refreshAll() async {
@@ -96,20 +118,27 @@ public final class CalendarSync {
         }
     }
 
-    /// Events from enabled calendars that touch `day`.
+    /// Events from enabled calendars that touch `day`. Each calendar is expanded once per week and cached.
     public func instances(on day: DayKey) -> [(EventInstance, CalendarSource)] {
         _ = revision
-        let range = DateInterval(start: day.startDate(in: calendar), end: day.adding(days: 1, calendar: calendar).startDate(in: calendar))
+        let dayStart = day.startDate(in: calendar)
+        let dayEnd = day.adding(days: 1, calendar: calendar).startDate(in: calendar)
+        let monday = weekStart(of: day, calendar: calendar)
         var out: [(EventInstance, CalendarSource)] = []
         for s in sources() where s.isEnabled {
-            let key = "\(s.id)|\(day)"
-            if let cached = dayCache[key] {
-                out += cached.map { ($0, s) }
-                continue
+            let key = "\(s.id)|\(monday)"
+            let week: [EventInstance]
+            if let cached = weekCache[key] {
+                week = cached
+            } else {
+                expansionCount += 1
+                let range = DateInterval(start: monday.startDate(in: calendar), end: monday.adding(days: 7, calendar: calendar).startDate(in: calendar))
+                week = ICSRecurrence.expand(events(for: s), in: range, viewerTimeZone: calendar.timeZone)
+                weekCache[key] = week
             }
-            let list = ICSRecurrence.expand(events(for: s), in: range, viewerTimeZone: calendar.timeZone)
-            dayCache[key] = list
-            out += list.map { ($0, s) }
+            out += week.filter { e in
+                e.end > e.start ? (e.start < dayEnd && e.end > dayStart) : (e.start >= dayStart && e.start < dayEnd)
+            }.map { ($0, s) }
         }
         return out
     }
@@ -122,8 +151,8 @@ public final class CalendarSync {
         return events
     }
 
-    public func changed() {
-        dayCache = [:]
+    public func changed(clearCache: Bool = true) {
+        if clearCache { weekCache = [:] }
         try? context.save()
         revision += 1
     }

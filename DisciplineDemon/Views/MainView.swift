@@ -21,9 +21,31 @@ struct MainView: View {
                 TrayView(day: mode == .day ? day : store.today)
             }
             .listStyle(.sidebar)
+            // Drop a block anywhere on the sidebar to take it off the calendar.
+            .dropDestination(for: DragItem.self) { items, _ in
+                switch items.first {
+                case .task(let id)?:
+                    guard let t = store.task(id: id) else { return false }
+                    store.unschedule(t)
+                    return true
+                case .occurrence(let id)?:
+                    guard let o = store.occurrence(id: id), o.routine?.kind != .fixedDaily else { return false }
+                    store.returnToTray(o)
+                    return true
+                case nil:
+                    return false
+                }
+            }
             .navigationSplitViewColumnWidth(min: 220, ideal: 260)
         } detail: {
             VStack(spacing: 0) {
+                if let error = store.lastSaveError {
+                    Label(error, systemImage: "exclamationmark.triangle")
+                        .font(.callout)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(8)
+                        .background(.orange.opacity(0.15))
+                }
                 header(day)
                 Divider()
                 switch mode {

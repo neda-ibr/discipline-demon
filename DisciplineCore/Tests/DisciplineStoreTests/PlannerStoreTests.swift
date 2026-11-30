@@ -192,4 +192,42 @@ private let dec2 = DayKey(year: 2026, month: 12, day: 2)
         #expect(items[0].title == "email prof" && items[0].start == at(2, 13))
         if case .checkable(let done) = items[0].kind { #expect(done) } else { Issue.record("expected checkable") }
     }
+    @Test func todayFollowsRolloverNotRawClock() throws {
+        let clock = Clock(at(1, 23, 50))
+        let store = try makeStore(clock)
+        store.rolloverIfNeeded()
+        #expect(store.today == DayKey(year: 2026, month: 12, day: 1))
+        clock.now = at(2, 0, 5)
+        // Views read `today`; it changes in one observed step when the day rolls over.
+        #expect(store.today == DayKey(year: 2026, month: 12, day: 1))
+        store.rolloverIfNeeded()
+        #expect(store.today == dec2)
+    }
+
+    @Test func deletingRoutineKeepsHistory() throws {
+        let clock = Clock(at(1, 9))
+        let store = try makeStore(clock)
+        store.seedIfEmpty()
+        let dec1 = DayKey(year: 2026, month: 12, day: 1)
+        store.rolloverIfNeeded()
+        let wake = try #require(store.allOccurrences().first { $0.routine?.title == "Wake up" })
+        store.toggleDone(wake)
+        clock.now = at(2, 9)
+        store.rolloverIfNeeded()
+        store.materialize(day: DayKey(year: 2026, month: 12, day: 3))
+        store.deleteRoutine(try #require(store.routines().first { $0.title == "Wake up" }))
+        #expect(!store.routines().contains { $0.title == "Wake up" })
+        #expect(store.items(on: dec1).contains { $0.title == "Wake up" && $0.isDone == true })
+        #expect(!store.items(on: DayKey(year: 2026, month: 12, day: 3)).contains { $0.title == "Wake up" })
+        store.materialize(day: DayKey(year: 2026, month: 12, day: 4))
+        #expect(!store.items(on: DayKey(year: 2026, month: 12, day: 4)).contains { $0.title == "Wake up" })
+    }
+
+    @Test func seedDoesNotReturnAfterDeletingAll() throws {
+        let store = try makeStore(Clock(at(2, 9)))
+        store.seedIfEmpty()
+        for r in store.routines() { store.deleteRoutine(r) }
+        store.seedIfEmpty()
+        #expect(store.routines().isEmpty)
+    }
 }

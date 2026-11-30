@@ -37,6 +37,7 @@
 		39098B11ACCFFFB5BA2CADB2 /* CalendarsSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarsSettingsView.swift; sourceTree = "<group>"; };
 		4531448270A48BAC59208281 /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
 		57548301961B51D983DB1E2C /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		5A1D54727AADA25697691573 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		5C8B9FC4812256997AFF1F69 /* MenuBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarView.swift; sourceTree = "<group>"; };
 		6593322A703189781EAB03E9 /* TrayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrayView.swift; sourceTree = "<group>"; };
 		730FCC2393CDBDC97AF6D468 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -77,6 +78,7 @@
 			isa = PBXGroup;
 			children = (
 				730FCC2393CDBDC97AF6D468 /* Assets.xcassets */,
+				5A1D54727AADA25697691573 /* Info.plist */,
 				E1F9CC1651197EAD4E3D96C5 /* App */,
 				D68AC47E196D16AAAA54662A /* Services */,
 				2E3AF49E5D4851EA885B14E7 /* Views */,
@@ -376,6 +378,7 @@
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = DisciplineDemon/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Discipline Demon";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Neda. MIT License.";
@@ -397,6 +400,7 @@
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = DisciplineDemon/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Discipline Demon";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Neda. MIT License.";

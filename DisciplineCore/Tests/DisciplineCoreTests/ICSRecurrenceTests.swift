@@ -105,3 +105,27 @@ private func days(_ xs: [EventInstance], _ tz: TimeZone) -> [Int] {
     let range = DateInterval(start: Date(timeIntervalSince1970: 1_796_083_200), duration: 86_400 * 7)
     #expect(ICSRecurrence.expand([e], in: range, viewerTimeZone: utc).count == 7)
 }
+
+@Test func cancelledOverrideHidesInstance() throws {
+    let text = """
+    BEGIN:VCALENDAR
+    BEGIN:VEVENT
+    UID:c1
+    DTSTART:20261201T090000Z
+    DTEND:20261201T100000Z
+    RRULE:FREQ=DAILY;COUNT=3
+    SUMMARY:Sync
+    END:VEVENT
+    BEGIN:VEVENT
+    UID:c1
+    RECURRENCE-ID:20261202T090000Z
+    DTSTART:20261202T090000Z
+    DTEND:20261202T100000Z
+    STATUS:CANCELLED
+    SUMMARY:Sync
+    END:VEVENT
+    END:VCALENDAR
+    """
+    let out = ICSRecurrence.expand(try ICSParser.parse(text), in: wide, viewerTimeZone: utc)
+    #expect(days(out, utc) == [1, 3])
+}

@@ -60,6 +60,7 @@ public enum DayEntry: Identifiable {
 public final class PlannerStore {
     public static let schema = Schema([TaskItem.self, Routine.self, RoutineOccurrence.self, CalendarSource.self])
     public static let lastRolloverKey = "lastRolloverDay"
+    public static let didSeedKey = "didSeedRoutines"
 
     public let context: ModelContext
     public let calendar: Calendar
@@ -69,18 +70,27 @@ public final class PlannerStore {
     @ObservationIgnored public var eventProvider: ((DayKey) -> [(EventInstance, CalendarSource)])?
     /// Bumped on every change so views re-read.
     public private(set) var revision = 0
+    /// The planner's current day. Changes only at rollover, so every view switches days together.
+    public private(set) var today: DayKey
+    /// Set when saving to disk fails, so the window can say so.
+    public private(set) var lastSaveError: String?
 
     public init(context: ModelContext, now: @escaping () -> Date = Date.init, calendar: Calendar = PlannerCalendar.make(), defaults: UserDefaults = .standard) {
         self.context = context
         self.now = now
         self.calendar = calendar
         self.defaults = defaults
+        self.today = DayKey(now(), calendar: calendar)
     }
 
-    public var today: DayKey { DayKey(now(), calendar: calendar) }
-
     public func save() {
-        try? context.save()
+        do {
+            try context.save()
+            lastSaveError = nil
+        } catch {
+            let ns = error as NSError
+            lastSaveError = "Couldn't save your changes (\(ns.domain) \(ns.code)). Check that your disk isn't full."
+        }
         revision += 1
     }
 
@@ -94,7 +104,7 @@ public final class PlannerStore {
 
     public func routines() -> [Routine] {
         _ = revision
-        return (try? context.fetch(FetchDescriptor<Routine>(sortBy: [SortDescriptor(\.sortOrder)]))) ?? []
+        return ((try? context.fetch(FetchDescriptor<Routine>(sortBy: [SortDescriptor(\.sortOrder)]))) ?? []).filter { !$0.isArchived }
     }
 
     public func allOccurrences() -> [RoutineOccurrence] {
@@ -280,8 +290,14 @@ public final class PlannerStore {
         materialize(day: today)
     }
 
+    /// Removes a routine from now on. Past days keep it, so the history stays intact.
     public func deleteRoutine(_ r: Routine) {
-        context.delete(r)
+        let currentPeriod = RoutinePlanner.periodKey(for: r.kind, day: today, calendar: calendar).description
+        for o in r.occurrences where !o.isDone && o.periodKey >= currentPeriod {
+            context.delete(o)
+        }
+        r.isArchived = true
+        r.isActive = false
         save()
     }
 
@@ -327,7 +343,8 @@ public final class PlannerStore {
 
     /// On the first call of a new day: unfinished past tasks go back to the inbox, then today's routines are created.
     public func rolloverIfNeeded() {
-        let today = today
+        let today = DayKey(now(), calendar: calendar)
+        if self.today != today { self.today = today }
         if let last = defaults.string(forKey: Self.lastRolloverKey).flatMap(DayKey.init(string:)), last >= today { return }
         let tasks = (try? context.fetch(FetchDescriptor<TaskItem>())) ?? []
         let ids = Set(CarryOver.tasksToReturn(tasks.map { TaskSnapshot(id: $0.id, scheduledStart: $0.scheduledStart, isDone: $0.isDone) },
@@ -344,6 +361,8 @@ public final class PlannerStore {
     // MARK: - First launch
 
     public func seedIfEmpty() {
+        guard !defaults.bool(forKey: Self.didSeedKey) else { return }
+        defaults.set(true, forKey: Self.didSeedKey)
         guard routines().isEmpty else { return }
         let seed: [(String, RoutineKind, Int?, Int)] = [
             ("Wake up", .fixedDaily, 7 * 60, 15),

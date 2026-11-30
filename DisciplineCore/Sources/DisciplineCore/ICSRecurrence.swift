@@ -38,7 +38,7 @@ public enum ICSRecurrence {
                 if overlaps(inst, range) { out.append(inst) }
             }
         }
-        for o in overrides {
+        for o in overrides where !o.isCancelled {
             if let inst = instances(of: o, in: range, viewerTimeZone: viewerTimeZone, ignoreRule: true).first, overlaps(inst, range) {
                 out.append(inst)
             }

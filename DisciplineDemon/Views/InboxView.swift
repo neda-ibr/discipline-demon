@@ -23,18 +23,13 @@ struct InboxView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
-                .draggable(DragItem.task(task.id).string)
+                .draggable(DragItem.task(task.id))
                 .contextMenu {
                     Button("Delete", role: .destructive) { store.delete(task) }
                 }
             }
         } header: {
             Text("Inbox")
-        }
-        .dropDestination(for: String.self) { items, _ in
-            guard case .task(let id)? = items.first.flatMap(DragItem.init), let t = store.task(id: id) else { return false }
-            store.unschedule(t)
-            return true
         }
     }
 }

@@ -33,6 +33,8 @@ public struct ICSEvent: Equatable, Sendable {
     public var exdates: [ICSDate]
     public var recurrenceID: ICSDate?
     public var isAllDay: Bool
+    /// Only kept for single cancelled occurrences (with RECURRENCE-ID), to hide them.
+    public var isCancelled: Bool = false
 }
 
 public enum ICSParseError: Error, Equatable {
@@ -182,7 +184,8 @@ public enum ICSParser {
         func first(_ name: String) -> (name: String, params: [String: String], value: String)? {
             props.first { $0.name == name }
         }
-        if first("STATUS")?.value.uppercased() == "CANCELLED" { return nil }
+        let isCancelled = first("STATUS")?.value.uppercased() == "CANCELLED"
+        if isCancelled && first("RECURRENCE-ID") == nil { return nil }
         guard let startProp = first("DTSTART"), let start = parseDate(startProp.value, params: startProp.params) else { return nil }
 
         let summary = first("SUMMARY").map { unescape($0.value) }.flatMap { $0.isEmpty ? nil : $0 } ?? "(No title)"
@@ -202,7 +205,8 @@ public enum ICSParser {
             rrule: first("RRULE")?.value,
             exdates: exdates,
             recurrenceID: first("RECURRENCE-ID").flatMap { parseDate($0.value, params: $0.params) },
-            isAllDay: isAllDay
+            isAllDay: isAllDay,
+            isCancelled: isCancelled
         )
     }
 }

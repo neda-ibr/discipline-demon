@@ -21,19 +21,13 @@ struct TrayView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-                .draggable(DragItem.occurrence(o.id).string)
+                .draggable(DragItem.occurrence(o.id))
                 .contextMenu {
                     Button("Skip") { store.skip(o) }
                 }
             }
         } header: {
             Text(day == store.today ? "To place today" : "To place")
-        }
-        .dropDestination(for: String.self) { items, _ in
-            guard case .occurrence(let id)? = items.first.flatMap(DragItem.init),
-                  let o = store.occurrence(id: id), o.routine?.kind != .fixedDaily else { return false }
-            store.returnToTray(o)
-            return true
         }
     }
 }

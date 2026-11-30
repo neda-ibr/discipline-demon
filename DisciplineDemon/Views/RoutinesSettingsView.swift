@@ -6,6 +6,7 @@ import SwiftUI
 struct RoutinesSettingsView: View {
     @Environment(PlannerStore.self) private var store
     @State private var selection: Routine.ID?
+    @State private var confirmDelete = false
 
     var body: some View {
         HSplitView {
@@ -21,12 +22,17 @@ struct RoutinesSettingsView: View {
                 .onMove { store.moveRoutines(from: $0, to: $1) }
             }
             .frame(minWidth: 200)
+            .confirmationDialog("Delete this routine?", isPresented: $confirmDelete) {
+                Button("Delete", role: .destructive) {
+                    if let r = store.routines().first(where: { $0.id == selection }) { store.deleteRoutine(r); selection = nil }
+                }
+            } message: {
+                Text("It won't appear from today on. Past days keep it.")
+            }
             .safeAreaInset(edge: .bottom) {
                 HStack {
                     Button { selection = store.addRoutine(title: "New routine", kind: .flexibleDaily, defaultMinuteOfDay: nil, durationMinutes: 30)?.id } label: { Image(systemName: "plus") }
-                    Button {
-                        if let r = store.routines().first(where: { $0.id == selection }) { store.deleteRoutine(r); selection = nil }
-                    } label: { Image(systemName: "minus") }
+                    Button { confirmDelete = true } label: { Image(systemName: "minus") }
                     .disabled(selection == nil)
                     Spacer()
                 }

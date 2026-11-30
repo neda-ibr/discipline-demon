@@ -9,14 +9,16 @@ struct TimeGrid: View {
     let onDrop: (DragItem, DayKey, Int) -> Bool
 
     var body: some View {
+        // Read each day's entries once per render.
+        let perDay = days.map { store.items(on: $0) }
         VStack(spacing: 0) {
-            allDayStrip
+            allDayStrip(perDay.map { $0.filter(\.isAllDay) })
             ScrollViewReader { proxy in
                 ScrollView {
                     HStack(alignment: .top, spacing: 0) {
                         gutter
-                        ForEach(days, id: \.self) { day in
-                            DayColumn(day: day, onDrop: onDrop)
+                        ForEach(Array(days.enumerated()), id: \.element) { i, day in
+                            DayColumn(day: day, entries: perDay[i].filter { !$0.isAllDay }, onDrop: onDrop)
                             if day != days.last { Divider() }
                         }
                     }
@@ -27,8 +29,7 @@ struct TimeGrid: View {
         }
     }
 
-    @ViewBuilder private var allDayStrip: some View {
-        let perDay = days.map { day in store.items(on: day).filter(\.isAllDay) }
+    @ViewBuilder private func allDayStrip(_ perDay: [[DayEntry]]) -> some View {
         if perDay.contains(where: { !$0.isEmpty }) {
             HStack(alignment: .top, spacing: 0) {
                 Text("all-day").font(.caption2).foregroundStyle(.secondary).frame(width: 52, alignment: .trailing).padding(.trailing, 4)
@@ -63,11 +64,11 @@ struct TimeGrid: View {
 private struct DayColumn: View {
     @Environment(PlannerStore.self) private var store
     let day: DayKey
+    let entries: [DayEntry]
     let onDrop: (DragItem, DayKey, Int) -> Bool
     @State private var isTargeted = false
 
     var body: some View {
-        let entries = store.items(on: day).filter { !$0.isAllDay }
         GeometryReader { geo in
             ZStack(alignment: .topLeading) {
                 VStack(spacing: 0) {
@@ -88,8 +89,8 @@ private struct DayColumn: View {
         .frame(maxWidth: .infinity)
         .background(isTargeted ? Color.accentColor.opacity(0.06) : .clear)
         .contentShape(Rectangle())
-        .dropDestination(for: String.self) { items, location in
-            guard let item = items.first.flatMap(DragItem.init) else { return false }
+        .dropDestination(for: DragItem.self) { items, location in
+            guard let item = items.first else { return false }
             let raw = Double(location.y) / Theme.hourHeight * 60
             let snapped = Int((raw / Double(Theme.snapMinutes)).rounded(.down)) * Theme.snapMinutes
             return onDrop(item, day, min(max(0, snapped), 24 * 60 - Theme.snapMinutes))
@@ -120,7 +121,10 @@ private struct DayColumn: View {
     private func layout(_ entries: [DayEntry], width: CGFloat) -> [Placed] {
         let spans = entries.map { e -> (DayEntry, Int, Int) in
             let start = minuteOfDay(e.start)
-            return (e, start, min(24 * 60, start + max(15, e.durationMinutes)))
+            // Overnight entries stop at midnight on their first day and start at 00:00 on the next.
+            let realEnd = e.start.addingTimeInterval(Double(e.durationMinutes) * 60)
+            let end = DayKey(realEnd, calendar: store.calendar) > day ? 24 * 60 : minuteOfDay(realEnd)
+            return (e, start, min(24 * 60, max(start + 15, end)))
         }
         var result: [Placed] = []
         var cluster: [(DayEntry, Int, Int, Int)] = []

@@ -45,8 +45,9 @@ struct EntryBlock: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 6)
-        .padding(.vertical, 3)
-        .frame(maxWidth: .infinity, minHeight: max(18, height + resizeDelta), maxHeight: max(18, height + resizeDelta), alignment: .topLeading)
+        .padding(.vertical, height < 20 ? 0 : 3)
+        .frame(maxWidth: .infinity, minHeight: max(10, height + resizeDelta), maxHeight: max(10, height + resizeDelta), alignment: .topLeading)
+        .clipped()
         .background(color.opacity(done ? 0.10 : 0.22), in: RoundedRectangle(cornerRadius: 5))
         .overlay(alignment: .leading) {
             Rectangle().fill(color).frame(width: 3).clipShape(RoundedRectangle(cornerRadius: 1.5))
@@ -57,9 +58,10 @@ struct EntryBlock: View {
     }
 
     @ViewBuilder private var resizeHandle: some View {
-        if entry.isDone != nil {
+        // Only on blocks tall enough that the handle doesn't take over moving them.
+        if entry.isDone != nil && height >= 22 {
             Color.clear
-                .frame(height: 6)
+                .frame(height: 4)
                 .contentShape(Rectangle())
                 .onHover { inside in
                     if inside { NSCursor.resizeUpDown.push() } else { NSCursor.pop() }
@@ -110,8 +112,8 @@ private struct DraggableIfMovable: ViewModifier {
     let entry: DayEntry
     func body(content: Content) -> some View {
         switch entry {
-        case .task(let t): content.draggable(DragItem.task(t.id).string)
-        case .routine(let o, _): content.draggable(DragItem.occurrence(o.id).string)
+        case .task(let t): content.draggable(DragItem.task(t.id))
+        case .routine(let o, _): content.draggable(DragItem.occurrence(o.id))
         case .event: content
         }
     }

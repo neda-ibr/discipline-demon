@@ -20,6 +20,13 @@ targets:
     type: application
     platform: macOS
     sources: [DisciplineDemon]
+    info:
+      path: DisciplineDemon/Info.plist
+      properties:
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: io.github.disciplinedemon.item
+            UTTypeDescription: Discipline Demon item
+            UTTypeConformsTo: [public.data]
     dependencies:
       - package: DisciplineCore
         product: DisciplineCore
