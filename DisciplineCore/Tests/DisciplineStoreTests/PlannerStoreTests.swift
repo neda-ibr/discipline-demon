@@ -115,4 +115,23 @@ private let dec2 = DayKey(year: 2026, month: 12, day: 2)
         store.resize(t, minutes: 5)
         #expect(t.durationMinutes == 15)
     }
+    @Test func flexibleCannotMoveToAnotherDay() throws {
+        let store = try makeStore(Clock(at(2, 9)))
+        store.seedIfEmpty()
+        store.materialize(day: dec2)
+        let lunch = try #require(store.trayOccurrences(day: dec2).first)
+        #expect(!store.placeOccurrence(lunch, day: DayKey(year: 2026, month: 12, day: 3), minuteOfDay: 720))
+        #expect(lunch.startMinuteOfDay == nil)
+        #expect(store.placeOccurrence(lunch, day: dec2, minuteOfDay: 720))
+    }
+
+    @Test func weeklyCanMoveWithinItsWeekOnly() throws {
+        let store = try makeStore(Clock(at(2, 9)))
+        store.seedIfEmpty()
+        store.materialize(day: dec2)
+        let laundry = try #require(store.trayOccurrences(day: dec2).last)
+        #expect(!store.placeOccurrence(laundry, day: DayKey(year: 2026, month: 12, day: 7), minuteOfDay: 1080))
+        #expect(store.placeOccurrence(laundry, day: DayKey(year: 2026, month: 12, day: 3), minuteOfDay: 1080))
+        #expect(laundry.scheduledDay == "2026-12-03")
+    }
 }

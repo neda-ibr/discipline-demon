@@ -213,6 +213,16 @@ public final class PlannerStore {
         save()
     }
 
+    /// Places a routine on `day` if it belongs there: daily routines stay on their own day, weekly ones within their week.
+    @discardableResult
+    public func placeOccurrence(_ o: RoutineOccurrence, day: DayKey, minuteOfDay: Int) -> Bool {
+        guard let r = o.routine else { return false }
+        let key = RoutinePlanner.periodKey(for: r.kind, day: day, calendar: calendar).description
+        guard key == o.periodKey else { return false }
+        scheduleOccurrence(o, day: day, minuteOfDay: minuteOfDay)
+        return true
+    }
+
     public func returnToTray(_ o: RoutineOccurrence) {
         o.scheduledDay = nil
         o.startMinuteOfDay = nil

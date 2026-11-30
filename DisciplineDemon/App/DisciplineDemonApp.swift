@@ -8,8 +8,7 @@ struct DisciplineDemonApp: App {
 
     var body: some Scene {
         WindowGroup {
-            Text("Discipline Demon")
-                .frame(minWidth: 400, minHeight: 300)
+            MainView()
                 .environment(model.store)
         }
         .modelContainer(model.container)
