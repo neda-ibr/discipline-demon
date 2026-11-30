@@ -1,4 +1,4 @@
-// Draws the app icon (a little devil with a checkmark) into AppIcon.appiconset.
+// Draws the app icon (a soft, kind little demon with a tick badge) into AppIcon.appiconset.
 // Run: swift scripts/make-icon.swift
 import AppKit
 
@@ -12,38 +12,90 @@ func draw(_ px: Int) -> Data {
     let s = CGFloat(px) / 1024
     func r(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> NSRect { NSRect(x: x * s, y: y * s, width: w * s, height: h * s) }
 
-    // Tile
-    let tile = NSBezierPath(roundedRect: r(100, 100, 824, 824), xRadius: 185 * s, yRadius: 185 * s)
-    NSGradient(starting: NSColor(red: 0.93, green: 0.27, blue: 0.24, alpha: 1), ending: NSColor(red: 0.62, green: 0.08, blue: 0.16, alpha: 1))!
-        .draw(in: tile, angle: -90)
+    func c(_ hex: Int, _ a: CGFloat = 1) -> NSColor {
+        NSColor(red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: a)
+    }
+    func pt(_ x: CGFloat, _ y: CGFloat) -> NSPoint { NSPoint(x: x * s, y: y * s) }
 
-    // Horns
-    NSColor(red: 0.20, green: 0.04, blue: 0.08, alpha: 1).setFill()
+    // Warm paper tile, like the app's background.
+    let tile = NSBezierPath(roundedRect: r(100, 100, 824, 824), xRadius: 185 * s, yRadius: 185 * s)
+    NSGradient(starting: c(0xFDF9F3), ending: c(0xF3E8DA))!.draw(in: tile, angle: -90)
+
+    // Soft rounded horns.
     for flip in [false, true] {
-        let p = NSBezierPath()
-        func pt(_ x: CGFloat, _ y: CGFloat) -> NSPoint { NSPoint(x: (flip ? 1024 - x : x) * s, y: y * s) }
-        p.move(to: pt(300, 700))
-        p.curve(to: pt(250, 880), controlPoint1: pt(250, 760), controlPoint2: pt(220, 830))
-        p.curve(to: pt(420, 730), controlPoint1: pt(330, 850), controlPoint2: pt(400, 800))
-        p.close()
-        p.fill()
+        func h(_ x: CGFloat, _ y: CGFloat) -> NSPoint { pt(flip ? 1024 - x : x, y) }
+        let horn = NSBezierPath()
+        horn.move(to: h(392, 668))
+        horn.curve(to: h(350, 800), controlPoint1: h(380, 720), controlPoint2: h(352, 760))
+        horn.curve(to: h(462, 698), controlPoint1: h(392, 790), controlPoint2: h(445, 745))
+        horn.close()
+        horn.lineWidth = 16 * s
+        horn.lineJoinStyle = .round
+        c(0xD06A55).setFill()
+        c(0xD06A55).setStroke()
+        horn.fill()
+        horn.stroke()
     }
 
-    // Face
-    let face = NSBezierPath(ovalIn: r(262, 220, 500, 520))
-    NSColor(white: 1, alpha: 0.96).setFill()
-    face.fill()
+    // A curly tail with a heart at the end, peeking out from behind.
+    let tail = NSBezierPath()
+    tail.move(to: pt(330, 320))
+    tail.curve(to: pt(190, 425), controlPoint1: pt(230, 235), controlPoint2: pt(140, 330))
+    tail.lineWidth = 20 * s
+    tail.lineCapStyle = .round
+    c(0xD06A55).setStroke()
+    tail.stroke()
+    let heart = NSBezierPath()
+    heart.move(to: pt(190, 410))
+    heart.curve(to: pt(190, 477), controlPoint1: pt(135, 450), controlPoint2: pt(160, 505))
+    heart.curve(to: pt(190, 410), controlPoint1: pt(220, 505), controlPoint2: pt(245, 450))
+    heart.close()
+    c(0xD06A55).setFill()
+    heart.fill()
 
-    // Checkmark
-    let check = NSBezierPath()
-    check.move(to: NSPoint(x: 380 * s, y: 470 * s))
-    check.line(to: NSPoint(x: 480 * s, y: 370 * s))
-    check.line(to: NSPoint(x: 660 * s, y: 580 * s))
-    check.lineWidth = 64 * s
-    check.lineCapStyle = .round
-    check.lineJoinStyle = .round
-    NSColor(red: 0.75, green: 0.12, blue: 0.18, alpha: 1).setStroke()
-    check.stroke()
+    // Round peachy face.
+    let face = NSBezierPath(ovalIn: r(242, 215, 540, 490))
+    NSGradient(starting: c(0xF8BBA3), ending: c(0xF0A086))!.draw(in: face, angle: -90)
+
+    // Happy closed eyes.
+    c(0x5B3B34).setStroke()
+    for x in [415.0, 609.0] {
+        let eye = NSBezierPath()
+        eye.appendArc(withCenter: pt(x, 470), radius: 40 * s, startAngle: 20, endAngle: 160)
+        eye.lineWidth = 24 * s
+        eye.lineCapStyle = .round
+        eye.stroke()
+    }
+
+    // Rosy cheeks.
+    c(0xF27C86, 0.35).setFill()
+    NSBezierPath(ovalIn: r(330, 380, 96, 56)).fill()
+    NSBezierPath(ovalIn: r(598, 380, 96, 56)).fill()
+
+    // Small smile.
+    let smile = NSBezierPath()
+    smile.appendArc(withCenter: pt(512, 420), radius: 46 * s, startAngle: 205, endAngle: 335)
+    smile.lineWidth = 22 * s
+    smile.lineCapStyle = .round
+    c(0x5B3B34).setStroke()
+    smile.stroke()
+
+    // Sage tick badge.
+    let badge = NSBezierPath(ovalIn: r(632, 190, 200, 200))
+    c(0x86BB91).setFill()
+    badge.fill()
+    badge.lineWidth = 22 * s
+    c(0xFDF9F3).setStroke()
+    badge.stroke()
+    let tick = NSBezierPath()
+    tick.move(to: pt(683, 292))
+    tick.line(to: pt(717, 255))
+    tick.line(to: pt(782, 330))
+    tick.lineWidth = 28 * s
+    tick.lineCapStyle = .round
+    tick.lineJoinStyle = .round
+    NSColor.white.setStroke()
+    tick.stroke()
 
     NSGraphicsContext.restoreGraphicsState()
     return rep.representation(using: .png, properties: [:])!
