@@ -1,0 +1,54 @@
+name: DisciplineDemon
+options:
+  bundleIdPrefix: io.github.disciplinedemon
+  deploymentTarget:
+    macOS: "15.0"
+  createIntermediateGroups: true
+packages:
+  DisciplineCore:
+    path: DisciplineCore
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGN_STYLE: Manual
+    DEVELOPMENT_TEAM: ""
+targets:
+  DisciplineDemon:
+    type: application
+    platform: macOS
+    sources: [DisciplineDemon]
+    dependencies:
+      - package: DisciplineCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.disciplinedemon.app
+        PRODUCT_NAME: Discipline Demon
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Discipline Demon
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
+        INFOPLIST_KEY_NSHumanReadableCopyright: "Copyright © 2026 Neda. MIT License."
+        ENABLE_HARDENED_RUNTIME: NO
+        ENABLE_APP_SANDBOX: NO
+  DisciplineDemonTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [DisciplineDemonTests]
+    dependencies:
+      - target: DisciplineDemon
+      - package: DisciplineCore
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Discipline Demon.app/Contents/MacOS/Discipline Demon"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+schemes:
+  DisciplineDemon:
+    build:
+      targets:
+        DisciplineDemon: all
+        DisciplineDemonTests: [test]
+    test:
+      targets: [DisciplineDemonTests]

@@ -1,0 +1,8 @@
+.superpowers/
+.DS_Store
+build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+DisciplineCore/.build/
+DisciplineCore/.swiftpm/
