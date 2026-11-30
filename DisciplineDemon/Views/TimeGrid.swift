@@ -13,18 +13,22 @@ struct TimeGrid: View {
         let perDay = days.map { store.items(on: $0) }
         VStack(spacing: 0) {
             allDayStrip(perDay.map { $0.filter(\.isAllDay) })
+            Rectangle().fill(Theme.line).frame(height: 1)
             ScrollViewReader { proxy in
                 ScrollView {
                     HStack(alignment: .top, spacing: 0) {
                         gutter
                         ForEach(Array(days.enumerated()), id: \.element) { i, day in
                             DayColumn(day: day, entries: perDay[i].filter { !$0.isAllDay }, onDrop: onDrop)
-                            if day != days.last { Divider() }
+                            if day != days.last { Rectangle().fill(Theme.line).frame(width: 1) }
                         }
                     }
-                    .padding(.top, 8)
+                    .padding(.top, 10)
+                    .padding(.trailing, 16)
                 }
-                .onAppear { proxy.scrollTo("hour-6", anchor: .top) }
+                .scrollIndicators(.never)
+                // Leave a little room above 06:00 so its label isn't cut off.
+                .onAppear { proxy.scrollTo("hour-6", anchor: UnitPoint(x: 0.5, y: 0.03)) }
             }
         }
     }
@@ -32,7 +36,7 @@ struct TimeGrid: View {
     @ViewBuilder private func allDayStrip(_ perDay: [[DayEntry]]) -> some View {
         if perDay.contains(where: { !$0.isEmpty }) {
             HStack(alignment: .top, spacing: 0) {
-                Text("all-day").font(.caption2).foregroundStyle(.secondary).frame(width: 52, alignment: .trailing).padding(.trailing, 4)
+                Text("all day").font(Theme.rounded(10)).foregroundStyle(Theme.muted).frame(width: 52, alignment: .trailing).padding(.trailing, 8)
                 ForEach(Array(days.enumerated()), id: \.offset) { i, _ in
                     VStack(spacing: 2) {
                         ForEach(perDay[i]) { EntryBlock(entry: $0, height: 18) }
@@ -42,7 +46,7 @@ struct TimeGrid: View {
                 }
             }
             .padding(.vertical, 4)
-            Divider()
+            .padding(.trailing, 16)
         }
     }
 
@@ -50,11 +54,11 @@ struct TimeGrid: View {
         VStack(spacing: 0) {
             ForEach(0..<24, id: \.self) { h in
                 Text(h == 0 ? "" : String(format: "%02d:00", h))
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .font(Theme.rounded(10, .medium))
+                    .foregroundStyle(Theme.muted)
                     .frame(width: 52, height: Theme.hourHeight, alignment: .topTrailing)
-                    .offset(y: -6)
-                    .padding(.trailing, 4)
+                    .offset(y: -7)
+                    .padding(.trailing, 8)
                     .id("hour-\(h)")
             }
         }
@@ -73,21 +77,21 @@ private struct DayColumn: View {
             ZStack(alignment: .topLeading) {
                 VStack(spacing: 0) {
                     ForEach(0..<24, id: \.self) { _ in
-                        Rectangle().fill(Color.secondary.opacity(0.15)).frame(height: 1)
+                        Rectangle().fill(Theme.line).frame(height: 1)
                         Spacer().frame(height: Theme.hourHeight - 1)
                     }
                 }
                 ForEach(layout(entries, width: geo.size.width)) { placed in
-                    EntryBlock(entry: placed.entry, height: placed.height)
-                        .frame(width: placed.width - 2)
-                        .offset(x: placed.x + 1, y: placed.y)
+                    EntryBlock(entry: placed.entry, height: placed.height - 1)
+                        .frame(width: placed.width - 4)
+                        .offset(x: placed.x + 2, y: placed.y + 1)
                 }
                 if day == store.today { nowLine(width: geo.size.width) }
             }
         }
         .frame(height: Theme.hourHeight * 24)
         .frame(maxWidth: .infinity)
-        .background(isTargeted ? Color.accentColor.opacity(0.06) : .clear)
+        .background(isTargeted ? Theme.task.fill.opacity(0.5) : .clear)
         .contentShape(Rectangle())
         .dropDestination(for: DragItem.self) { items, location in
             guard let item = items.first else { return false }
@@ -105,8 +109,12 @@ private struct DayColumn: View {
 
     private func nowLine(width: CGFloat) -> some View {
         TimelineView(.periodic(from: .now, by: 60)) { ctx in
-            Rectangle().fill(Color.red.opacity(0.7)).frame(width: width, height: 1.5)
-                .offset(y: CGFloat(minuteOfDay(ctx.date)) / 60 * Theme.hourHeight)
+            HStack(spacing: 0) {
+                Circle().fill(Theme.accent).frame(width: 7, height: 7)
+                Rectangle().fill(Theme.accent).frame(height: 1.5)
+            }
+            .frame(width: width + 3.5)
+            .offset(x: -3.5, y: CGFloat(minuteOfDay(ctx.date)) / 60 * Theme.hourHeight - 3.5)
         }
         .allowsHitTesting(false)
     }

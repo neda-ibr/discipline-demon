@@ -8,10 +8,10 @@ routines, see your Google calendars next to your plans, and tick things off as y
 - **Inbox.** Type a task, press Return. Sort it out later.
 - **Drag to schedule.** Drag tasks onto a time in the Day or Week view. Drag the bottom edge of a
   block to make it longer. Drag it back to the inbox to unschedule it.
-- **Routines**, in three kinds:
-  - *Every day, same time*: wake up, skincare, breakfast, wind down, sleep. These appear on their own.
-  - *Every day, time varies*: lunch, dinner. These wait in "To place today" until you drag them in.
-  - *Once a week*: laundry. It waits in the tray all week until it's scheduled and done.
+- **Your own routines.** The app starts empty; you add the routines that fit your life, in three kinds:
+  - *Every day, set time* (say, skincare at 07:15). These appear on your day by themselves.
+  - *Every day, any time* (say, lunch). These wait in "To place today" until you drag them in.
+  - *Once a week* (say, laundry). It waits all week until it's scheduled and done.
 - **Checkboxes** on everything you plan. Unfinished tasks go back to the inbox the next day.
 - **Google calendars, read-only.** Add any calendar by its private iCal link. Your own plans never
   leave your Mac.
@@ -48,7 +48,7 @@ accounts and no servers.
 You need Xcode 16 or later.
 
 ```bash
-git clone https://github.com/<you>/discipline-demon.git
+git clone https://github.com/neda-ibr/discipline-demon.git
 cd discipline-demon
 open DisciplineDemon.xcodeproj
 ```
@@ -56,6 +56,9 @@ open DisciplineDemon.xcodeproj
 Run the tests with `scripts/test-all.sh`. The Xcode project is generated from `project.yml` with
 [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen && xcodegen generate`).
 The generated project is committed, so you only need XcodeGen if you change `project.yml`.
+
+To try a build without touching your own plans, point it at a scratch folder:
+`open --env DISCIPLINE_DEMON_DATA_DIR=/tmp/dd-test "build/…/Discipline Demon.app"`.
 
 ## Ideas and bugs
 

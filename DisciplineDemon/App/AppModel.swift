@@ -21,7 +21,9 @@ final class AppModel {
         if isTesting {
             config = ModelConfiguration(isStoredInMemoryOnly: true)
         } else {
-            let dir = URL.applicationSupportDirectory.appending(path: "Discipline Demon", directoryHint: .isDirectory)
+            // DISCIPLINE_DEMON_DATA_DIR lets developers try the app without touching their real plans.
+            let dir = ProcessInfo.processInfo.environment["DISCIPLINE_DEMON_DATA_DIR"].map { URL(filePath: $0, directoryHint: .isDirectory) }
+                ?? URL.applicationSupportDirectory.appending(path: "Discipline Demon", directoryHint: .isDirectory)
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             config = ModelConfiguration(url: dir.appending(path: "planner.store"))
         }
@@ -38,7 +40,7 @@ final class AppModel {
     }
 
     private func start() {
-        store.seedIfEmpty()
+        store.removeUntouchedStarters()
         store.rolloverIfNeeded()
         sync.start()
         LoginItem.applyDefaultOnce()

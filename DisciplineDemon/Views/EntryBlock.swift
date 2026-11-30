@@ -8,50 +8,65 @@ struct EntryBlock: View {
     let height: CGFloat
     @State private var resizeDelta: CGFloat = 0
 
-    private var color: Color {
+    private var tint: Theme.Tint {
         switch entry {
         case .task: Theme.task
-        case .routine: Theme.routine
-        case .event(_, let source): Color(hex: source.colorHex)
+        case .routine(let o, _): Theme.tint(for: o.routine?.kind)
+        case .event(_, let source):
+            Theme.Tint(fill: Color(hex: source.colorHex).opacity(0.16), ink: Color(hex: source.colorHex))
         }
     }
 
     private var timeText: String {
         let f = Date.FormatStyle(date: .omitted, time: .shortened)
-        return entry.start.formatted(f)
+        let end = entry.start.addingTimeInterval(Double(entry.durationMinutes) * 60)
+        return "\(entry.start.formatted(f)) – \(end.formatted(f))"
     }
 
     var body: some View {
         let done = entry.isDone ?? false
-        HStack(alignment: .top, spacing: 6) {
+        let h = max(12, height + resizeDelta)
+        let compact = h < 30
+        HStack(alignment: compact ? .center : .top, spacing: 6) {
             if entry.isDone != nil {
                 Button { toggle() } label: {
                     Image(systemName: done ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(color)
+                        .font(.system(size: compact ? 11 : 13))
+                        .foregroundStyle(tint.ink)
                 }
                 .buttonStyle(.plain)
                 .help(done ? "Mark as not done" : "Mark as done")
             }
-            VStack(alignment: .leading, spacing: 1) {
-                Text(entry.title)
-                    .strikethrough(done)
-                    .lineLimit(height > 40 ? 2 : 1)
-                if height > 30 {
-                    Text(timeText).font(.caption2).foregroundStyle(.secondary)
+            if compact {
+                // Drop the time first when the column is narrow, so the name stays readable.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) {
+                        Text(entry.title).font(Theme.rounded(11, .medium))
+                        Text(entry.start.formatted(date: .omitted, time: .shortened))
+                            .font(Theme.rounded(10))
+                            .foregroundStyle(Theme.muted)
+                    }
+                    Text(entry.title).font(Theme.rounded(11, .medium))
+                }
+                .lineLimit(1)
+                .strikethrough(done)
+            } else {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(entry.title)
+                        .font(Theme.rounded(12, .semibold))
+                        .strikethrough(done)
+                        .lineLimit(h > 50 ? 2 : 1)
+                    Text(timeText).font(Theme.rounded(10)).foregroundStyle(Theme.muted)
                 }
             }
-            .font(.callout)
-            .foregroundStyle(done ? .secondary : .primary)
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 6)
-        .padding(.vertical, height < 20 ? 0 : 3)
-        .frame(maxWidth: .infinity, minHeight: max(10, height + resizeDelta), maxHeight: max(10, height + resizeDelta), alignment: .topLeading)
-        .clipped()
-        .background(color.opacity(done ? 0.10 : 0.22), in: RoundedRectangle(cornerRadius: 5))
-        .overlay(alignment: .leading) {
-            Rectangle().fill(color).frame(width: 3).clipShape(RoundedRectangle(cornerRadius: 1.5))
-        }
+        .foregroundStyle(Theme.ink.opacity(done ? 0.45 : 1))
+        .padding(.horizontal, 8)
+        .padding(.vertical, compact ? 0 : 5)
+        .frame(maxWidth: .infinity, minHeight: h, maxHeight: h, alignment: compact ? .leading : .topLeading)
+        .background(tint.fill.opacity(done ? 0.5 : 1), in: RoundedRectangle(cornerRadius: compact ? 5 : 8))
+        .clipShape(RoundedRectangle(cornerRadius: compact ? 5 : 8))
         .overlay(alignment: .bottom) { resizeHandle }
         .modifier(DraggableIfMovable(entry: entry))
         .contextMenu { menu }

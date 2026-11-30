@@ -60,12 +60,14 @@ public enum DayEntry: Identifiable {
 public final class PlannerStore {
     public static let schema = Schema([TaskItem.self, Routine.self, RoutineOccurrence.self, CalendarSource.self])
     public static let lastRolloverKey = "lastRolloverDay"
+    /// Set by 1.0.x, which added starter routines on first launch.
     public static let didSeedKey = "didSeedRoutines"
+    public static let removedStartersKey = "removedStarterRoutines"
 
     public let context: ModelContext
     public let calendar: Calendar
     @ObservationIgnored private let now: () -> Date
-    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored let defaults: UserDefaults
     /// Supplies calendar events for a day; set by CalendarSync.
     @ObservationIgnored public var eventProvider: ((DayKey) -> [(EventInstance, CalendarSource)])?
     /// Bumped on every change so views re-read.
@@ -360,23 +362,28 @@ public final class PlannerStore {
 
     // MARK: - First launch
 
-    public func seedIfEmpty() {
-        guard !defaults.bool(forKey: Self.didSeedKey) else { return }
-        defaults.set(true, forKey: Self.didSeedKey)
-        guard routines().isEmpty else { return }
-        let seed: [(String, RoutineKind, Int?, Int)] = [
-            ("Wake up", .fixedDaily, 7 * 60, 15),
-            ("Skincare", .fixedDaily, 7 * 60 + 15, 15),
-            ("Breakfast", .fixedDaily, 7 * 60 + 30, 30),
-            ("Lunch", .flexibleDaily, nil, 45),
-            ("Dinner", .flexibleDaily, nil, 60),
-            ("Wind down", .fixedDaily, 22 * 60, 45),
-            ("Sleep", .fixedDaily, 23 * 60, 30),
-            ("Laundry", .weekly, nil, 90),
-        ]
-        for (i, s) in seed.enumerated() {
-            context.insert(Routine(title: s.0, kind: s.1, defaultMinuteOfDay: s.2, durationMinutes: s.3, sortOrder: i))
+    /// The routines 1.0.x added on first launch, as (title, kind, minute of day, duration).
+    public static let oldStarterRoutines: [(title: String, kind: RoutineKind, minute: Int?, duration: Int)] = [
+        ("Wake up", .fixedDaily, 7 * 60, 15),
+        ("Skincare", .fixedDaily, 7 * 60 + 15, 15),
+        ("Breakfast", .fixedDaily, 7 * 60 + 30, 30),
+        ("Lunch", .flexibleDaily, nil, 45),
+        ("Dinner", .flexibleDaily, nil, 60),
+        ("Wind down", .fixedDaily, 22 * 60, 45),
+        ("Sleep", .fixedDaily, 23 * 60, 30),
+        ("Laundry", .weekly, nil, 90),
+    ]
+
+    /// Routines are the user's to define. Once, this removes the starters 1.0.x added, unless they were edited.
+    /// Like deleting a routine by hand, ticked days stay in history.
+    public func removeUntouchedStarters() {
+        guard !defaults.bool(forKey: Self.removedStartersKey) else { return }
+        defaults.set(true, forKey: Self.removedStartersKey)
+        guard defaults.bool(forKey: Self.didSeedKey) else { return }
+        for r in routines() where Self.oldStarterRoutines.contains(where: { s in
+            s.title == r.title && s.kind == r.kind && s.minute == r.defaultMinuteOfDay && s.duration == r.durationMinutes && r.isActive
+        }) {
+            deleteRoutine(r)
         }
-        save()
     }
 }

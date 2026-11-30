@@ -25,6 +25,8 @@ struct DisciplineDemonApp: App {
                 .environment(model.sync)
         }
         .modelContainer(model.container)
+        .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 1080, height: 720)
         // Always open the window at launch, even if it was closed when the app last quit.
         .defaultLaunchBehavior(.presented)
         .restorationBehavior(.disabled)
