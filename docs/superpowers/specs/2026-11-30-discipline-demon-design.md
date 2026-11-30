@@ -1,7 +1,7 @@
 # Discipline Demon — Design
 
 Date: 2026-11-30
-Status: Draft, awaiting approval
+Status: Approved, built in v1
 
 ## Intent
 
