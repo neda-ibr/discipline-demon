@@ -9,6 +9,7 @@ enum CalendarMode: String, CaseIterable, Identifiable {
 
 struct MainView: View {
     @Environment(PlannerStore.self) private var store
+    @Environment(CalendarSync.self) private var sync
     @State private var selectedDay: DayKey?
     @State private var mode: CalendarMode = .day
 
@@ -45,6 +46,9 @@ struct MainView: View {
                 .help("Next")
             Text(title(day)).font(.title2.bold()).padding(.leading, 8)
             Spacer()
+            Button { Task { await sync.refreshAll() } } label: { Image(systemName: "arrow.clockwise") }
+                .help("Refresh calendars")
+                .disabled(sync.isRefreshing)
             Picker("View", selection: $mode) {
                 ForEach(CalendarMode.allCases) { Text($0.rawValue).tag($0) }
             }

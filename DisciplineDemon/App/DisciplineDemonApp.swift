@@ -10,7 +10,14 @@ struct DisciplineDemonApp: App {
         WindowGroup {
             MainView()
                 .environment(model.store)
+                .environment(model.sync)
         }
         .modelContainer(model.container)
+
+        Settings {
+            SettingsView()
+                .environment(model.store)
+                .environment(model.sync)
+        }
     }
 }

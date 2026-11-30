@@ -14,3 +14,11 @@ extension Color {
         self.init(red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
     }
 }
+
+extension Color {
+    /// "#RRGGBB" in sRGB.
+    var hexString: String {
+        let c = NSColor(self).usingColorSpace(.sRGB) ?? .systemBlue
+        return String(format: "#%02X%02X%02X", Int(c.redComponent * 255), Int(c.greenComponent * 255), Int(c.blueComponent * 255))
+    }
+}

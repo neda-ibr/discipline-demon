@@ -10,6 +10,7 @@ final class AppModel {
 
     let container: ModelContainer
     let store: PlannerStore
+    let sync: CalendarSync
     private var observers: [NSObjectProtocol] = []
 
     private init() {
@@ -29,12 +30,15 @@ final class AppModel {
         }
         container.mainContext.autosaveEnabled = true
         store = PlannerStore(context: container.mainContext)
+        sync = CalendarSync(context: container.mainContext)
+        store.eventProvider = { [sync] day in sync.instances(on: day) }
         if !isTesting { start() }
     }
 
     private func start() {
         store.seedIfEmpty()
         store.rolloverIfNeeded()
+        sync.start()
         let rollover: @Sendable (Notification) -> Void = { _ in
             Task { @MainActor in AppModel.shared.store.rolloverIfNeeded() }
         }
