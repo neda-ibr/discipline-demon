@@ -46,6 +46,8 @@ struct MainView: View {
                 .help("Next")
             Text(title(day)).font(.title2.bold()).padding(.leading, 8)
             Spacer()
+            Button { emailDay(store, day: day) } label: { Label("Email my day", systemImage: "envelope") }
+                .help("Open a new email with this day's schedule")
             Button { Task { await sync.refreshAll() } } label: { Image(systemName: "arrow.clockwise") }
                 .help("Refresh calendars")
                 .disabled(sync.isRefreshing)

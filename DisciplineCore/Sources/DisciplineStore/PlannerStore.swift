@@ -244,6 +244,85 @@ public final class PlannerStore {
         save()
     }
 
+    @discardableResult
+    public func addRoutine(title: String, kind: RoutineKind, defaultMinuteOfDay: Int?, durationMinutes: Int) -> Routine? {
+        let clean = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { return nil }
+        let order = (routines().map(\.sortOrder).max() ?? -1) + 1
+        let r = Routine(title: clean, kind: kind, defaultMinuteOfDay: kind == .fixedDaily ? (defaultMinuteOfDay ?? 9 * 60) : nil,
+                        durationMinutes: max(5, durationMinutes), sortOrder: order)
+        context.insert(r)
+        save()
+        materialize(day: today)
+        return r
+    }
+
+    /// Changes a routine. Today's (or this week's) occurrence keeps its time; later ones follow the new settings.
+    public func updateRoutine(_ r: Routine, title: String, kind: RoutineKind, defaultMinuteOfDay: Int?, durationMinutes: Int, isActive: Bool) {
+        let oldKind = r.kind
+        let currentPeriod = RoutinePlanner.periodKey(for: oldKind, day: today, calendar: calendar).description
+        let clean = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !clean.isEmpty { r.title = clean }
+        r.kind = kind
+        r.defaultMinuteOfDay = kind == .fixedDaily ? (defaultMinuteOfDay ?? r.defaultMinuteOfDay ?? 9 * 60) : nil
+        r.durationMinutes = max(5, durationMinutes)
+        r.isActive = isActive
+
+        for o in r.occurrences where !o.isDone && o.periodKey > currentPeriod {
+            if kind != oldKind || !isActive {
+                context.delete(o)
+            } else {
+                o.durationMinutes = r.durationMinutes
+                if kind == .fixedDaily { o.startMinuteOfDay = r.defaultMinuteOfDay }
+            }
+        }
+        save()
+        materialize(day: today)
+    }
+
+    public func deleteRoutine(_ r: Routine) {
+        context.delete(r)
+        save()
+    }
+
+    public func moveRoutines(from source: IndexSet, to destination: Int) {
+        var list = routines()
+        let moving = source.map { list[$0] }
+        let insertAt = destination - source.filter { $0 < destination }.count
+        for i in source.sorted(by: >) { list.remove(at: i) }
+        list.insert(contentsOf: moving, at: insertAt)
+        for (i, r) in list.enumerated() { r.sortOrder = i }
+        save()
+    }
+
+    // MARK: - Today at a glance
+
+    /// Today's timed items that aren't done and haven't finished yet.
+    public func remainingToday() -> [DayEntry] {
+        let now = now()
+        return items(on: today).filter { e in
+            !e.isAllDay && e.isDone != true && e.start.addingTimeInterval(Double(e.durationMinutes) * 60) > now
+        }
+    }
+
+    /// What's happening now or next.
+    public func nextUp() -> DayEntry? {
+        remainingToday().first
+    }
+
+    /// The day's schedule in the shape the email text needs.
+    public func summaryItems(on day: DayKey) -> [SummaryItem] {
+        items(on: day).map { e in
+            switch e {
+            case .event(let ev, let source):
+                SummaryItem(title: ev.title, start: ev.start, end: ev.end, isAllDay: ev.isAllDay, kind: .event(calendarName: source.name))
+            default:
+                SummaryItem(title: e.title, start: e.start, end: e.start.addingTimeInterval(Double(e.durationMinutes) * 60),
+                            isAllDay: false, kind: .checkable(isDone: e.isDone ?? false))
+            }
+        }
+    }
+
     // MARK: - Day change
 
     /// On the first call of a new day: unfinished past tasks go back to the inbox, then today's routines are created.

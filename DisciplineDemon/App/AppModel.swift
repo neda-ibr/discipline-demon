@@ -39,6 +39,7 @@ final class AppModel {
         store.seedIfEmpty()
         store.rolloverIfNeeded()
         sync.start()
+        LoginItem.applyDefaultOnce()
         let rollover: @Sendable (Notification) -> Void = { _ in
             Task { @MainActor in AppModel.shared.store.rolloverIfNeeded() }
         }

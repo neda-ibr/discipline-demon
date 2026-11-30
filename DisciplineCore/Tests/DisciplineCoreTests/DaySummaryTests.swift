@@ -35,3 +35,8 @@ private func at(_ h: Int, _ m: Int = 0) -> Date {
 @Test func emptyDay() {
     #expect(DaySummary.plainText(day: day, items: [], calendar: cal) == "Nothing planned.\n\nPlanned with Discipline Demon")
 }
+
+@Test func mailtoEncodesSubjectAndBody() {
+    let url = DaySummary.mailtoURL(subject: "My day — Monday", body: "07:00  [x] Wake up\nDone & dusted")
+    #expect(url.absoluteString == "mailto:?subject=My%20day%20%E2%80%94%20Monday&body=07%3A00%20%20%5Bx%5D%20Wake%20up%0ADone%20%26%20dusted")
+}

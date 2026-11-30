@@ -134,4 +134,62 @@ private let dec2 = DayKey(year: 2026, month: 12, day: 2)
         #expect(store.placeOccurrence(laundry, day: DayKey(year: 2026, month: 12, day: 3), minuteOfDay: 1080))
         #expect(laundry.scheduledDay == "2026-12-03")
     }
+    @Test func editingFixedTimeUpdatesFutureNotToday() throws {
+        let store = try makeStore(Clock(at(2, 9)))
+        store.seedIfEmpty()
+        let dec3 = DayKey(year: 2026, month: 12, day: 3)
+        store.materialize(day: dec2)
+        store.materialize(day: dec3)
+        let breakfast = try #require(store.routines().first { $0.title == "Breakfast" })
+        store.updateRoutine(breakfast, title: "Breakfast", kind: .fixedDaily, defaultMinuteOfDay: 480, durationMinutes: 30, isActive: true)
+        let occs = store.allOccurrences().filter { $0.routine?.title == "Breakfast" }
+        #expect(occs.first { $0.periodKey == "2026-12-02" }?.startMinuteOfDay == 450)
+        #expect(occs.first { $0.periodKey == "2026-12-03" }?.startMinuteOfDay == 480)
+    }
+
+    @Test func deactivatingRemovesFutureOccurrences() throws {
+        let store = try makeStore(Clock(at(2, 9)))
+        store.seedIfEmpty()
+        let dec3 = DayKey(year: 2026, month: 12, day: 3)
+        store.materialize(day: dec2)
+        store.materialize(day: dec3)
+        let skincare = try #require(store.routines().first { $0.title == "Skincare" })
+        store.updateRoutine(skincare, title: "Skincare", kind: .fixedDaily, defaultMinuteOfDay: 435, durationMinutes: 15, isActive: false)
+        #expect(store.items(on: dec2).contains { $0.title == "Skincare" })
+        #expect(!store.items(on: dec3).contains { $0.title == "Skincare" })
+    }
+
+    @Test func addAndDeleteRoutine() throws {
+        let store = try makeStore(Clock(at(2, 9)))
+        store.seedIfEmpty()
+        let gym = store.addRoutine(title: " Gym ", kind: .weekly, defaultMinuteOfDay: nil, durationMinutes: 60)
+        #expect(gym?.title == "Gym")
+        #expect(store.routines().last?.title == "Gym")
+        #expect(store.addRoutine(title: "  ", kind: .weekly, defaultMinuteOfDay: nil, durationMinutes: 60) == nil)
+        store.deleteRoutine(try #require(gym))
+        #expect(store.routines().count == 8)
+    }
+
+    @Test func nextUpSkipsDoneAndFinished() throws {
+        let store = try makeStore(Clock(at(2, 7, 20)))
+        store.seedIfEmpty()
+        store.materialize(day: dec2)
+        // Wake up 07:00–07:15 is over; Skincare 07:15–07:30 is in progress.
+        #expect(store.nextUp()?.title == "Skincare")
+        let skincare = try #require(store.allOccurrences().first { $0.routine?.title == "Skincare" })
+        store.toggleDone(skincare)
+        #expect(store.nextUp()?.title == "Breakfast")
+        #expect(store.remainingToday().map(\.title) == ["Breakfast", "Wind down", "Sleep"])
+    }
+
+    @Test func summaryItemsForEmail() throws {
+        let store = try makeStore(Clock(at(2, 9)))
+        let t = try #require(store.addTask("email prof"))
+        store.schedule(t, at: at(2, 13))
+        store.toggleDone(t)
+        let items = store.summaryItems(on: dec2)
+        #expect(items.count == 1)
+        #expect(items[0].title == "email prof" && items[0].start == at(2, 13))
+        if case .checkable(let done) = items[0].kind { #expect(done) } else { Issue.record("expected checkable") }
+    }
 }

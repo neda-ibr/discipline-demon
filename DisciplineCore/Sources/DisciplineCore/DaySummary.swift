@@ -63,6 +63,14 @@ public enum DaySummary {
         return text + "\n\n" + footer
     }
 
+    /// A mailto: link with no recipient, used when the Mail sharing service isn't available.
+    public static func mailtoURL(subject: String, body: String) -> URL {
+        var allowed = CharacterSet.alphanumerics
+        allowed.insert(charactersIn: "-._~")
+        func enc(_ s: String) -> String { s.addingPercentEncoding(withAllowedCharacters: allowed) ?? "" }
+        return URL(string: "mailto:?subject=\(enc(subject))&body=\(enc(body))")!
+    }
+
     static func formatter(_ format: String, _ calendar: Calendar) -> DateFormatter {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
