@@ -1,8 +1,8 @@
 #!/bin/bash
-# Runs the core package tests and the app tests.
+# Runs all logic tests, then checks the app builds.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-swift test --package-path DisciplineCore 2>&1 | tail -1
+swift test --package-path DisciplineCore 2>&1 | grep -E "error:|✘|Test run with"
 xcodebuild -project DisciplineDemon.xcodeproj -scheme DisciplineDemon \
-  -destination 'platform=macOS' -derivedDataPath build/dd test 2>&1 \
-  | grep -E "error:|✘|Test run with|\*\* TEST" | tail -5
+  -destination 'platform=macOS' -derivedDataPath build/dd build 2>&1 \
+  | grep -E "error:|\*\* BUILD" | tail -5

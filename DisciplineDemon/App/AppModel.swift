@@ -1,0 +1,44 @@
+import AppKit
+import Foundation
+import DisciplineStore
+import SwiftData
+
+/// Owns the database and the store for the running app.
+@MainActor
+final class AppModel {
+    static let shared = AppModel()
+
+    let container: ModelContainer
+    let store: PlannerStore
+    private var observers: [NSObjectProtocol] = []
+
+    private init() {
+        let isTesting = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        let config: ModelConfiguration
+        if isTesting {
+            config = ModelConfiguration(isStoredInMemoryOnly: true)
+        } else {
+            let dir = URL.applicationSupportDirectory.appending(path: "Discipline Demon", directoryHint: .isDirectory)
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            config = ModelConfiguration(url: dir.appending(path: "planner.store"))
+        }
+        do {
+            container = try ModelContainer(for: PlannerStore.schema, configurations: config)
+        } catch {
+            fatalError("Could not open the Discipline Demon database: \(error)")
+        }
+        container.mainContext.autosaveEnabled = true
+        store = PlannerStore(context: container.mainContext)
+        if !isTesting { start() }
+    }
+
+    private func start() {
+        store.seedIfEmpty()
+        store.rolloverIfNeeded()
+        let rollover: @Sendable (Notification) -> Void = { _ in
+            Task { @MainActor in AppModel.shared.store.rolloverIfNeeded() }
+        }
+        observers.append(NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main, using: rollover))
+        observers.append(NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main, using: rollover))
+    }
+}

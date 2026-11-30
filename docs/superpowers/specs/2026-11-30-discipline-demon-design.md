@@ -97,7 +97,8 @@ their plans in Google).
   lazily when a day is first viewed. Fixed routines get `start = defaultTime`. Weekly routines get
   one occurrence per ISO week, keyed by the week's Monday.
 - `CalendarSource`: id, name, icsURL, colorHex, isEnabled, lastFetchedAt?, lastError?.
-- `CachedEvent`: source, uid, title, start, end, isAllDay, location?. Replaced on each fetch.
+- ~~`CachedEvent`~~ (changed during planning): `CalendarSource.rawICS` keeps the last good calendar file, and
+  events are expanded from it on demand. Offline behavior is the same.
 
 ## iCal handling
 

@@ -7,28 +7,17 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		1123B0EACE6122D56F78DAFF /* SmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DACF1806B7C251221BE8852 /* SmokeTests.swift */; };
-		5D3F231CE4BBA41748115B9F /* DisciplineCore in Frameworks */ = {isa = PBXBuildFile; productRef = 1B39D7283D63BCE39B2D40AF /* DisciplineCore */; };
+		18D8B6C01A314E5940FBC94F /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C18C091C9B55E2421DD5867 /* AppModel.swift */; };
+		4B327F4849289B12E2715461 /* DisciplineStore in Frameworks */ = {isa = PBXBuildFile; productRef = E6014ED1D4D5668E4F622779 /* DisciplineStore */; };
 		9A27AC31B8413D346DFB87D8 /* DisciplineCore in Frameworks */ = {isa = PBXBuildFile; productRef = 25DA8E62C53568DEF481EDF2 /* DisciplineCore */; };
 		BEF20D8B43C118E446065E49 /* DisciplineDemonApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E4293063D02652E23C35CFD /* DisciplineDemonApp.swift */; };
 /* End PBXBuildFile section */
 
-/* Begin PBXContainerItemProxy section */
-		73B35DBC76F0BFC8535416DF /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 71A72E6FB879272A365A1925 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 08277D736DEE951DEE3B3EEE;
-			remoteInfo = DisciplineDemon;
-		};
-/* End PBXContainerItemProxy section */
-
 /* Begin PBXFileReference section */
+		2C18C091C9B55E2421DD5867 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		2E4293063D02652E23C35CFD /* DisciplineDemonApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisciplineDemonApp.swift; sourceTree = "<group>"; };
-		6DACF1806B7C251221BE8852 /* SmokeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmokeTests.swift; sourceTree = "<group>"; };
 		907692104498DD8EFF9E4F01 /* DisciplineCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = DisciplineCore; path = DisciplineCore; sourceTree = SOURCE_ROOT; };
 		914E7D6A337945C1B461829E /* DisciplineDemon.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DisciplineDemon.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		C8723DB2D7931852113940E7 /* DisciplineDemonTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DisciplineDemonTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -37,14 +26,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				9A27AC31B8413D346DFB87D8 /* DisciplineCore in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		2BE5F1A3C8569C2ADC3E9FA3 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				5D3F231CE4BBA41748115B9F /* DisciplineCore in Frameworks */,
+				4B327F4849289B12E2715461 /* DisciplineStore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -55,7 +37,6 @@
 			isa = PBXGroup;
 			children = (
 				914E7D6A337945C1B461829E /* DisciplineDemon.app */,
-				C8723DB2D7931852113940E7 /* DisciplineDemonTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -72,7 +53,6 @@
 			isa = PBXGroup;
 			children = (
 				254DFDF56372211AF597EC58 /* DisciplineDemon */,
-				80D8A1490014A65E14F5D77F /* DisciplineDemonTests */,
 				528061015092EF4EB10D62DA /* Packages */,
 				01AB5D0D2E27DABCAE8BE672 /* Products */,
 			);
@@ -86,17 +66,10 @@
 			name = Packages;
 			sourceTree = "<group>";
 		};
-		80D8A1490014A65E14F5D77F /* DisciplineDemonTests */ = {
-			isa = PBXGroup;
-			children = (
-				6DACF1806B7C251221BE8852 /* SmokeTests.swift */,
-			);
-			path = DisciplineDemonTests;
-			sourceTree = "<group>";
-		};
 		E1F9CC1651197EAD4E3D96C5 /* App */ = {
 			isa = PBXGroup;
 			children = (
+				2C18C091C9B55E2421DD5867 /* AppModel.swift */,
 				2E4293063D02652E23C35CFD /* DisciplineDemonApp.swift */,
 			);
 			path = App;
@@ -119,30 +92,11 @@
 			name = DisciplineDemon;
 			packageProductDependencies = (
 				25DA8E62C53568DEF481EDF2 /* DisciplineCore */,
+				E6014ED1D4D5668E4F622779 /* DisciplineStore */,
 			);
 			productName = DisciplineDemon;
 			productReference = 914E7D6A337945C1B461829E /* DisciplineDemon.app */;
 			productType = "com.apple.product-type.application";
-		};
-		FB9C10DFAB71EAA0E8932EE0 /* DisciplineDemonTests */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 2F59C0DAB6189E9497D35574 /* Build configuration list for PBXNativeTarget "DisciplineDemonTests" */;
-			buildPhases = (
-				BA9BAC84B66B3B9AFA793268 /* Sources */,
-				2BE5F1A3C8569C2ADC3E9FA3 /* Frameworks */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				57F1FA5F34C009EA5AB46604 /* PBXTargetDependency */,
-			);
-			name = DisciplineDemonTests;
-			packageProductDependencies = (
-				1B39D7283D63BCE39B2D40AF /* DisciplineCore */,
-			);
-			productName = DisciplineDemonTests;
-			productReference = C8723DB2D7931852113940E7 /* DisciplineDemonTests.xctest */;
-			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
@@ -154,10 +108,6 @@
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					08277D736DEE951DEE3B3EEE = {
-						DevelopmentTeam = "";
-						ProvisioningStyle = Manual;
-					};
-					FB9C10DFAB71EAA0E8932EE0 = {
 						DevelopmentTeam = "";
 						ProvisioningStyle = Manual;
 					};
@@ -181,7 +131,6 @@
 			projectRoot = "";
 			targets = (
 				08277D736DEE951DEE3B3EEE /* DisciplineDemon */,
-				FB9C10DFAB71EAA0E8932EE0 /* DisciplineDemonTests */,
 			);
 		};
 /* End PBXProject section */
@@ -191,46 +140,14 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				18D8B6C01A314E5940FBC94F /* AppModel.swift in Sources */,
 				BEF20D8B43C118E446065E49 /* DisciplineDemonApp.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		BA9BAC84B66B3B9AFA793268 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				1123B0EACE6122D56F78DAFF /* SmokeTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
-/* Begin PBXTargetDependency section */
-		57F1FA5F34C009EA5AB46604 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 08277D736DEE951DEE3B3EEE /* DisciplineDemon */;
-			targetProxy = 73B35DBC76F0BFC8535416DF /* PBXContainerItemProxy */;
-		};
-/* End PBXTargetDependency section */
-
 /* Begin XCBuildConfiguration section */
-		22F25C4105D8B265F85B6664 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				COMBINE_HIDPI_IMAGES = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/../Frameworks",
-					"@loader_path/../Frameworks",
-				);
-				PRODUCT_BUNDLE_IDENTIFIER = io.github.disciplinedemon.DisciplineDemonTests;
-				SDKROOT = macosx;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Discipline Demon.app/Contents/MacOS/Discipline Demon";
-			};
-			name = Release;
-		};
 		6A6D034412D59A33448449F6 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -402,35 +319,9 @@
 			};
 			name = Debug;
 		};
-		9BBBDF03CFDD2289120BA11E /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				COMBINE_HIDPI_IMAGES = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/../Frameworks",
-					"@loader_path/../Frameworks",
-				);
-				PRODUCT_BUNDLE_IDENTIFIER = io.github.disciplinedemon.DisciplineDemonTests;
-				SDKROOT = macosx;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Discipline Demon.app/Contents/MacOS/Discipline Demon";
-			};
-			name = Debug;
-		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		2F59C0DAB6189E9497D35574 /* Build configuration list for PBXNativeTarget "DisciplineDemonTests" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				9BBBDF03CFDD2289120BA11E /* Debug */,
-				22F25C4105D8B265F85B6664 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Debug;
-		};
 		A3870C070504702CFA89EEDC /* Build configuration list for PBXProject "DisciplineDemon" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -459,13 +350,13 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		1B39D7283D63BCE39B2D40AF /* DisciplineCore */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = DisciplineCore;
-		};
 		25DA8E62C53568DEF481EDF2 /* DisciplineCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = DisciplineCore;
+		};
+		E6014ED1D4D5668E4F622779 /* DisciplineStore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = DisciplineStore;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

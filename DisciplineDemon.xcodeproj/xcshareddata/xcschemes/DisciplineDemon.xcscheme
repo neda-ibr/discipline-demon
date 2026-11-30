@@ -22,20 +22,6 @@
                ReferencedContainer = "container:DisciplineDemon.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
-         <BuildActionEntry
-            buildForTesting = "YES"
-            buildForRunning = "NO"
-            buildForProfiling = "NO"
-            buildForArchiving = "NO"
-            buildForAnalyzing = "NO">
-            <BuildableReference
-               BuildableIdentifier = "primary"
-               BlueprintIdentifier = "FB9C10DFAB71EAA0E8932EE0"
-               BuildableName = "DisciplineDemonTests.xctest"
-               BlueprintName = "DisciplineDemonTests"
-               ReferencedContainer = "container:DisciplineDemon.xcodeproj">
-            </BuildableReference>
-         </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
    <TestAction
@@ -54,20 +40,7 @@
          </BuildableReference>
       </MacroExpansion>
       <Testables>
-         <TestableReference
-            skipped = "NO"
-            parallelizable = "NO">
-            <BuildableReference
-               BuildableIdentifier = "primary"
-               BlueprintIdentifier = "FB9C10DFAB71EAA0E8932EE0"
-               BuildableName = "DisciplineDemonTests.xctest"
-               BlueprintName = "DisciplineDemonTests"
-               ReferencedContainer = "container:DisciplineDemon.xcodeproj">
-            </BuildableReference>
-         </TestableReference>
       </Testables>
-      <CommandLineArguments>
-      </CommandLineArguments>
    </TestAction>
    <LaunchAction
       buildConfiguration = "Debug"

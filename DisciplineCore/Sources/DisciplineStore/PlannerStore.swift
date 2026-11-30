@@ -1,0 +1,274 @@
+import Foundation
+import Observation
+import SwiftData
+import DisciplineCore
+
+/// Something drawn on the calendar.
+public enum DayEntry: Identifiable {
+    case task(TaskItem)
+    case routine(RoutineOccurrence, start: Date)
+    case event(EventInstance, CalendarSource)
+
+    public var id: String {
+        switch self {
+        case .task(let t): "task-\(t.id)"
+        case .routine(let o, _): "occ-\(o.id)"
+        case .event(let e, let s): "evt-\(s.id)-\(e.uid)-\(e.start.timeIntervalSince1970)"
+        }
+    }
+
+    public var title: String {
+        switch self {
+        case .task(let t): t.title
+        case .routine(let o, _): o.routine?.title ?? ""
+        case .event(let e, _): e.title
+        }
+    }
+
+    public var start: Date {
+        switch self {
+        case .task(let t): t.scheduledStart ?? .distantPast
+        case .routine(_, let start): start
+        case .event(let e, _): e.start
+        }
+    }
+
+    public var durationMinutes: Int {
+        switch self {
+        case .task(let t): t.durationMinutes
+        case .routine(let o, _): o.durationMinutes
+        case .event(let e, _): max(15, Int(e.end.timeIntervalSince(e.start) / 60))
+        }
+    }
+
+    public var isDone: Bool? {
+        switch self {
+        case .task(let t): t.isDone
+        case .routine(let o, _): o.isDone
+        case .event: nil
+        }
+    }
+
+    public var isAllDay: Bool {
+        if case .event(let e, _) = self { return e.isAllDay }
+        return false
+    }
+}
+
+/// Every change the UI makes goes through here, and is saved right away.
+@MainActor @Observable
+public final class PlannerStore {
+    public static let schema = Schema([TaskItem.self, Routine.self, RoutineOccurrence.self, CalendarSource.self])
+    public static let lastRolloverKey = "lastRolloverDay"
+
+    public let context: ModelContext
+    public let calendar: Calendar
+    @ObservationIgnored private let now: () -> Date
+    @ObservationIgnored private let defaults: UserDefaults
+    /// Supplies calendar events for a day; set by CalendarSync.
+    @ObservationIgnored public var eventProvider: ((DayKey) -> [(EventInstance, CalendarSource)])?
+    /// Bumped on every change so views re-read.
+    public private(set) var revision = 0
+
+    public init(context: ModelContext, now: @escaping () -> Date = Date.init, calendar: Calendar = PlannerCalendar.make(), defaults: UserDefaults = .standard) {
+        self.context = context
+        self.now = now
+        self.calendar = calendar
+        self.defaults = defaults
+    }
+
+    public var today: DayKey { DayKey(now(), calendar: calendar) }
+
+    public func save() {
+        try? context.save()
+        revision += 1
+    }
+
+    // MARK: - Reading
+
+    public func inboxTasks() -> [TaskItem] {
+        _ = revision
+        let all = (try? context.fetch(FetchDescriptor<TaskItem>(sortBy: [SortDescriptor(\.createdAt)]))) ?? []
+        return all.filter { $0.scheduledStart == nil && !$0.isDone }
+    }
+
+    public func routines() -> [Routine] {
+        _ = revision
+        return (try? context.fetch(FetchDescriptor<Routine>(sortBy: [SortDescriptor(\.sortOrder)]))) ?? []
+    }
+
+    public func allOccurrences() -> [RoutineOccurrence] {
+        _ = revision
+        return (try? context.fetch(FetchDescriptor<RoutineOccurrence>())) ?? []
+    }
+
+    public func task(id: UUID) -> TaskItem? {
+        try? context.fetch(FetchDescriptor<TaskItem>(predicate: #Predicate { $0.id == id })).first
+    }
+
+    public func occurrence(id: UUID) -> RoutineOccurrence? {
+        try? context.fetch(FetchDescriptor<RoutineOccurrence>(predicate: #Predicate { $0.id == id })).first
+    }
+
+    public func date(day: DayKey, minuteOfDay: Int) -> Date {
+        var c = DateComponents(year: day.year, month: day.month, day: day.day)
+        c.hour = minuteOfDay / 60
+        c.minute = minuteOfDay % 60
+        return calendar.date(from: c)!
+    }
+
+    public func start(of o: RoutineOccurrence) -> Date? {
+        guard let dayString = o.scheduledDay, let day = DayKey(string: dayString), let minute = o.startMinuteOfDay else { return nil }
+        return date(day: day, minuteOfDay: minute)
+    }
+
+    /// Everything placed on `day`, sorted by start. Skipped routines are left out.
+    public func items(on day: DayKey) -> [DayEntry] {
+        _ = revision
+        let dayStart = day.startDate(in: calendar)
+        let dayEnd = day.adding(days: 1, calendar: calendar).startDate(in: calendar)
+        let tasks = ((try? context.fetch(FetchDescriptor<TaskItem>())) ?? [])
+            .filter { t in t.scheduledStart.map { $0 >= dayStart && $0 < dayEnd } ?? false }
+            .map(DayEntry.task)
+        let dayString = day.description
+        let occs = allOccurrences()
+            .filter { $0.scheduledDay == dayString && !$0.isSkipped && $0.routine != nil }
+            .compactMap { o in start(of: o).map { DayEntry.routine(o, start: $0) } }
+        let events = (eventProvider?(day) ?? []).map { DayEntry.event($0.0, $0.1) }
+        return (tasks + occs + events).sorted { a, b in
+            if a.isAllDay != b.isAllDay { return a.isAllDay }
+            return (a.start, a.title) < (b.start, b.title)
+        }
+    }
+
+    /// Flexible and weekly routines still to be placed on `day`, in routine order.
+    public func trayOccurrences(day: DayKey) -> [RoutineOccurrence] {
+        let routines = routines()
+        let occs = allOccurrences()
+        let ids = RoutinePlanner.trayRoutineIDs(day: day, routines: routines.map(\.spec), occurrences: occs.compactMap(\.record), calendar: calendar)
+        return ids.compactMap { id in
+            guard let r = routines.first(where: { $0.id == id }) else { return nil }
+            let key = RoutinePlanner.periodKey(for: r.kind, day: day, calendar: calendar).description
+            return occs.first { $0.routine?.id == id && $0.periodKey == key }
+        }
+    }
+
+    // MARK: - Tasks
+
+    @discardableResult
+    public func addTask(_ text: String) -> TaskItem? {
+        let title = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else { return nil }
+        let task = TaskItem(title: title, createdAt: now())
+        context.insert(task)
+        save()
+        return task
+    }
+
+    public func schedule(_ task: TaskItem, at start: Date) {
+        task.scheduledStart = start
+        save()
+    }
+
+    public func unschedule(_ task: TaskItem) {
+        task.scheduledStart = nil
+        save()
+    }
+
+    public func resize(_ task: TaskItem, minutes: Int) {
+        task.durationMinutes = max(15, minutes)
+        save()
+    }
+
+    public func toggleDone(_ task: TaskItem) {
+        task.isDone.toggle()
+        task.doneAt = task.isDone ? now() : nil
+        save()
+    }
+
+    public func delete(_ task: TaskItem) {
+        context.delete(task)
+        save()
+    }
+
+    // MARK: - Routines
+
+    /// Creates any routine occurrences `day` should have. Safe to call repeatedly.
+    public func materialize(day: DayKey) {
+        let routines = routines()
+        let existing = allOccurrences().compactMap(\.record)
+        let new = RoutinePlanner.occurrencesToCreate(day: day, routines: routines.map(\.spec), existing: existing, calendar: calendar)
+        guard !new.isEmpty else { return }
+        for n in new {
+            guard let r = routines.first(where: { $0.id == n.routineID }) else { continue }
+            context.insert(RoutineOccurrence(routine: r, periodKey: n.periodKey, scheduledDay: n.scheduledDay,
+                                             startMinuteOfDay: n.startMinuteOfDay, durationMinutes: r.durationMinutes))
+        }
+        save()
+    }
+
+    public func scheduleOccurrence(_ o: RoutineOccurrence, day: DayKey, minuteOfDay: Int) {
+        o.scheduledDay = day.description
+        o.startMinuteOfDay = minuteOfDay
+        save()
+    }
+
+    public func returnToTray(_ o: RoutineOccurrence) {
+        o.scheduledDay = nil
+        o.startMinuteOfDay = nil
+        save()
+    }
+
+    public func resize(_ o: RoutineOccurrence, minutes: Int) {
+        o.durationMinutes = max(15, minutes)
+        save()
+    }
+
+    public func toggleDone(_ o: RoutineOccurrence) {
+        o.isDone.toggle()
+        save()
+    }
+
+    public func skip(_ o: RoutineOccurrence) {
+        o.isSkipped = true
+        save()
+    }
+
+    // MARK: - Day change
+
+    /// On the first call of a new day: unfinished past tasks go back to the inbox, then today's routines are created.
+    public func rolloverIfNeeded() {
+        let today = today
+        if let last = defaults.string(forKey: Self.lastRolloverKey).flatMap(DayKey.init(string:)), last >= today { return }
+        let tasks = (try? context.fetch(FetchDescriptor<TaskItem>())) ?? []
+        let ids = Set(CarryOver.tasksToReturn(tasks.map { TaskSnapshot(id: $0.id, scheduledStart: $0.scheduledStart, isDone: $0.isDone) },
+                                              today: today, calendar: calendar))
+        for t in tasks where ids.contains(t.id) {
+            t.scheduledStart = nil
+            t.carryOverCount += 1
+        }
+        defaults.set(today.description, forKey: Self.lastRolloverKey)
+        save()
+        materialize(day: today)
+    }
+
+    // MARK: - First launch
+
+    public func seedIfEmpty() {
+        guard routines().isEmpty else { return }
+        let seed: [(String, RoutineKind, Int?, Int)] = [
+            ("Wake up", .fixedDaily, 7 * 60, 15),
+            ("Skincare", .fixedDaily, 7 * 60 + 15, 15),
+            ("Breakfast", .fixedDaily, 7 * 60 + 30, 30),
+            ("Lunch", .flexibleDaily, nil, 45),
+            ("Dinner", .flexibleDaily, nil, 60),
+            ("Wind down", .fixedDaily, 22 * 60, 45),
+            ("Sleep", .fixedDaily, 23 * 60, 30),
+            ("Laundry", .weekly, nil, 90),
+        ]
+        for (i, s) in seed.enumerated() {
+            context.insert(Routine(title: s.0, kind: s.1, defaultMinuteOfDay: s.2, durationMinutes: s.3, sortOrder: i))
+        }
+        save()
+    }
+}

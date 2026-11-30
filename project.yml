@@ -22,6 +22,9 @@ targets:
     sources: [DisciplineDemon]
     dependencies:
       - package: DisciplineCore
+        product: DisciplineCore
+      - package: DisciplineCore
+        product: DisciplineStore
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.disciplinedemon.app
@@ -32,23 +35,8 @@ targets:
         INFOPLIST_KEY_NSHumanReadableCopyright: "Copyright © 2026 Neda. MIT License."
         ENABLE_HARDENED_RUNTIME: NO
         ENABLE_APP_SANDBOX: NO
-  DisciplineDemonTests:
-    type: bundle.unit-test
-    platform: macOS
-    sources: [DisciplineDemonTests]
-    dependencies:
-      - target: DisciplineDemon
-      - package: DisciplineCore
-    settings:
-      base:
-        GENERATE_INFOPLIST_FILE: YES
-        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Discipline Demon.app/Contents/MacOS/Discipline Demon"
-        BUNDLE_LOADER: "$(TEST_HOST)"
 schemes:
   DisciplineDemon:
     build:
       targets:
         DisciplineDemon: all
-        DisciplineDemonTests: [test]
-    test:
-      targets: [DisciplineDemonTests]
