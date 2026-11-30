@@ -27,7 +27,7 @@ struct MainView: View {
                 Divider()
                 switch mode {
                 case .day: TimeGrid(days: [day], onDrop: handleDrop)
-                case .week: TimeGrid(days: weekDays(day), onDrop: handleDrop)
+                case .week: WeekView(days: weekDays(day), onDrop: handleDrop)
                 }
             }
         }
@@ -51,13 +51,16 @@ struct MainView: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             .frame(width: 140)
-            .disabled(true)
         }
         .padding(10)
     }
 
     private func title(_ day: DayKey) -> String {
         let date = day.startDate(in: store.calendar)
+        if mode == .week {
+            let monday = weekStart(of: day, calendar: store.calendar).startDate(in: store.calendar)
+            return "Week of " + monday.formatted(.dateTime.month(.wide).day())
+        }
         return date.formatted(.dateTime.weekday(.wide).month(.wide).day())
     }
 
