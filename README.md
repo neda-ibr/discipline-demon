@@ -24,8 +24,17 @@ routines, see your Google calendars next to your plans, and tick things off as y
 
 1. Download `DisciplineDemon-x.y.z.zip` from [Releases](../../releases) and unzip it.
 2. Drag **Discipline Demon** into your Applications folder.
-3. The first time only: right-click the app → **Open** → **Open**. The app isn't signed with a paid
-   Apple developer account, so macOS asks once.
+3. Open it once. macOS will say it can't check the app for malware; click **Done**. This happens
+   because the app isn't signed with a paid Apple developer account, not because anything is wrong.
+4. Open **System Settings → Privacy & Security**, scroll down to the line about Discipline Demon,
+   and click **Open Anyway**. Enter your Mac password and click **Open Anyway** again.
+   You only do this once.
+
+Prefer Terminal? This does the same as step 4:
+
+```sh
+xattr -dr com.apple.quarantine "/Applications/Discipline Demon.app"
+```
 
 Requires macOS 15 or later.
 
